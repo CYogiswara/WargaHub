@@ -19,14 +19,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             UtsmapumnTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                ) {
-                    PostingLaporanScreen {
-                        finish()
-                    }
-                }
+                AppNavigation()
             }
         }
     }

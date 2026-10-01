@@ -45,6 +45,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation("io.coil-kt:coil-compose:2.7.0")
     // Supabase SDK
     implementation(platform("io.github.jan-tennert.supabase:bom:2.4.0"))
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
@@ -52,6 +53,7 @@ dependencies {
     // Ktor Client (Engine yang dibutuhkan Supabase)
     implementation("io.github.jan-tennert.supabase:realtime-kt")
     implementation("io.ktor:ktor-client-android:2.3.10")
+    implementation(libs.androidx.navigation.compose)
 
     // KotlinX Serialization (Untuk mengonversi objek Kotlin ke JSON PostgreSQL)
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
