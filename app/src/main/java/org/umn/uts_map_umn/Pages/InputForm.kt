@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,6 +92,7 @@ fun PostingLaporanScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(surfaceColor)
+                    .statusBarsPadding() // <-- Fix: Pushes content down past the Android status bar
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 // Back Button
@@ -118,7 +120,7 @@ fun PostingLaporanScreen(
                 )
             }
         },
-        containerColor = backgroundColor,
+        containerColor = backgroundColor
     ) { innerPadding ->
         Column(
             modifier = Modifier
