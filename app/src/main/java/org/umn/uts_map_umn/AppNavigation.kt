@@ -8,9 +8,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import org.umn.uts_map_umn.Pages.AddLaporanScreen
 import org.umn.uts_map_umn.Pages.HomePage
 import org.umn.uts_map_umn.Pages.LaporanDetailPage
-import org.umn.uts_map_umn.Pages.PostingLaporanScreen
 import org.umn.uts_map_umn.data.LaporanItem
 import org.umn.uts_map_umn.data.Reporter
 
@@ -95,8 +95,24 @@ fun AppNavigation() {
         }
 
         composable("add_laporan") {
-            PostingLaporanScreen(
-                onBackClick = { navController.popBackStack() }
+            AddLaporanScreen(
+                onBackClicked = { navController.popBackStack() },
+                onAddLaporan = { title, location, tags, imgUrl, description ->
+                    val newReport = LaporanItem(
+                        idLaporan = laporanList.size + 1,
+                        title = title,
+                        location = location,
+                        tags = tags,
+                        imgUrl = imgUrl,
+                        description = description,
+                        isActive = true,
+                        likes = 0,
+                        timestamp = "Just now",
+                        reporter = reporterList.first()
+                    )
+                    laporanList.add(newReport)
+                    navController.popBackStack()
+                }
             )
         }
 
