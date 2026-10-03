@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -36,11 +37,11 @@ fun AddLaporanScreen(
     onAddLaporan: (title: String, location: String, tags: List<String>, imgUrl: String, description: String) -> Unit
 ) {
     //State Field
-    var title by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var selectedImgUrl by remember { mutableStateOf("") } // Dapat diisi URL / Path hasil pick gambar
-    var selectedTags by remember { mutableStateOf(setOf("Traffic")) } // Default terpilih sesuai gambar
+    var title by rememberSaveable() { mutableStateOf("") }
+    var location by rememberSaveable() { mutableStateOf("") }
+    var description by rememberSaveable() { mutableStateOf("") }
+    var selectedImgUrl by rememberSaveable() { mutableStateOf("") } // Dapat diisi URL / Path hasil pick gambar
+    var selectedTags by rememberSaveable() { mutableStateOf(setOf("Traffic")) } // Default terpilih sesuai gambar
 
     //Daftar Tag Pilihan
     val availableTags = listOf("Trend", "Lost Items", "Traffic", "Accident", "Crime", "Weather", "Event")
