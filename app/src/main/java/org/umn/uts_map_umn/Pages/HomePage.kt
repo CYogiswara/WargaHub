@@ -17,18 +17,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,29 +34,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import org.umn.uts_map_umn.data.LaporanItem
+import org.umn.uts_map_umn.data.Reporter
 import org.umn.uts_map_umn.util.CustomBottomNavigationBar
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomePage(
     laporanList: List<LaporanItem>,
+    reporterList: List<Reporter>,
     currentRoute: String = "homepage",
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    onLaporanClick: (Int) -> Unit
 ) {
-    // State tag
     var selectedTag by remember { mutableStateOf("All Alerts") }
-
     val tags = listOf("All Alerts", "Traffic", "Lost Items", "Accident", "Crime", "Weather", "Event")
 
-    // Filter list based on tag yang dipilih
     val filteredList = remember(selectedTag, laporanList) {
         if (selectedTag == "All Alerts") {
             laporanList
@@ -72,24 +66,32 @@ fun HomePage(
 
     Scaffold(
         topBar = {
-            TopAppBar(title = {Text(text = "WargaHub")})
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "WargaHub",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                )
+            )
         },
         bottomBar = {
-            CustomBottomNavigationBar(currentRoute = currentRoute,
-                onNavigate = onNavigate)
-        },
-//        floatingActionButton = {
-//            FloatingActionButton(onClick = onNavigateToAddTask) {
-//                Icon(Icons.Default.Add, contentDescription = "Add Task")
-//            }
-//        },
+            CustomBottomNavigationBar(
+                currentRoute = currentRoute,
+                onNavigate = onNavigate
+            )
+        }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
         ) {
-            // Selector tag
+            // Tag Selector Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -100,45 +102,54 @@ fun HomePage(
                 tags.forEach { tag ->
                     val isSelected = selectedTag == tag
 
+                    val containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+                    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .background(if (isSelected) Color.Black else Color.White)
+                            .background(containerColor)
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) Color.Black else Color(0xFFE5E7EB),
-                                shape = RoundedCornerShape(20.dp),
+                                color = borderColor,
+                                shape = RoundedCornerShape(20.dp)
                             )
                             .clickable { selectedTag = tag }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
                     ) {
                         Text(
                             text = tag,
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.White else Color(0xFF4B5563),
+                            color = contentColor
                         )
                     }
                 }
             }
 
-            Text(text = "Latest News and Alerts",
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp)
+            Text(
+                text = "Latest News and Alerts",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
-            // Filtered laporan
+            // Filtered Laporan Feed
             if (filteredList.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (laporanList.isEmpty()) "No reports yet. Tap + to add one!"
+                        text = if (laporanList.isEmpty()) "No reports yet."
                         else "No reports found for \"$selectedTag\"",
-                        color = Color.Gray,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline
                     )
                 }
             } else {
@@ -146,10 +157,13 @@ fun HomePage(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filteredList, key = { it.idLaporan }) { laporan ->
-                        LaporanCard(laporan = laporan)
+                        LaporanCard(
+                            laporan = laporan,
+                            onClick = { id -> onLaporanClick(id) }
+                        )
                     }
                 }
             }
@@ -158,15 +172,21 @@ fun HomePage(
 }
 
 @Composable
-fun LaporanCard(laporan: LaporanItem) {
+fun LaporanCard(
+    laporan: LaporanItem,
+    onClick: (Int) -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 4.dp)
+            .clickable { onClick(laporan.idLaporan) },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Gambar
             if (laporan.imgUrl.isNotEmpty()) {
                 AsyncImage(
                     model = laporan.imgUrl,
@@ -180,15 +200,14 @@ fun LaporanCard(laporan: LaporanItem) {
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            // Title
             Text(
                 text = laporan.title,
                 style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Location
             Text(
                 text = laporan.location,
                 style = MaterialTheme.typography.bodySmall,
@@ -197,16 +216,15 @@ fun LaporanCard(laporan: LaporanItem) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Description
             if (laporan.description.isNotEmpty()) {
                 Text(
                     text = laporan.description,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            // Tags
             if (laporan.tags.isNotEmpty()) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -217,7 +235,7 @@ fun LaporanCard(laporan: LaporanItem) {
                             label = {
                                 Text(
                                     text = "#$tag",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelMedium,
                                 )
                             },
                         )
