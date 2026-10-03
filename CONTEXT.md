@@ -53,10 +53,12 @@ org.umn.uts_map_umn/
 ├── Pages/
 │   ├── HomePage.kt              # Feed laporan utama + LaporanCard composable
 │   ├── FormAddLaporan.kt        # Form posting laporan baru
-│   └── LaporanDetailPage.kt     # Halaman detail satu laporan
+│   ├── LaporanDetailPage.kt     # Halaman detail satu laporan
+│   └── LaporanPage.kt           # Tab Laporan Pending & Laporan Kamu
 │
 ├── data/
-│   └── dataPost.kt              # Data class: Reporter, LaporanItem
+│   ├── dataPost.kt              # Data class: Reporter, LaporanItem
+│   └── PendingLaporan.kt        # Data class: PendingLaporan + SyncStatus enum
 │
 ├── configs/
 │   └── supabaseConfig.kt        # Inisialisasi Supabase client + ReportModel
@@ -66,7 +68,8 @@ org.umn.uts_map_umn/
 │   └── LaporanCard.kt           # (Placeholder — LaporanCard masih di HomePage.kt)
 │
 ├── viewmodels/
-│   └── InputFormViewmodel.kt    # ViewModel untuk form input (belum diintegrasikan)
+│   ├── InputFormViewmodel.kt    # ViewModel untuk form input (belum diintegrasikan)
+│   └── LaporanViewModel.kt      # ViewModel untuk LaporanPage (pending list + sync state)
 │
 └── ui/theme/
     ├── Color.kt                 # Definisi warna (Maroon palette)
@@ -138,8 +141,8 @@ Dikelola oleh `AppNavigation.kt` menggunakan `NavHost` dari Navigation Compose.
 | `homepage` | `HomePage` | Start destination, feed utama |
 | `add_laporan` | `AddLaporanScreen` | Form posting laporan |
 | `detail/{idLaporan}` | `LaporanDetailPage` | Detail laporan, param: `idLaporan: Int` |
+| `laporan` | `LaporanPage` | Tab Pending & Laporan Kamu |
 | `explore` | *(belum ada)* | Terdaftar di navbar, belum ada screen |
-| `laporan` | *(belum ada)* | Terdaftar di navbar, belum ada screen |
 | `account` | *(belum ada)* | Terdaftar di navbar, belum ada screen |
 
 **State Management di Navigation:**
@@ -263,18 +266,24 @@ Plugin yang diinstall: Postgrest
 ## 10. Status Implementasi & TODOs
 
 | Fitur | Status | Keterangan |
-|---|---|---|
+|---|---| ---|
 | Feed laporan (HomePage) | Done | Dengan filter tag |
 | Detail laporan | Done | Tampilan lengkap |
 | Form tambah laporan | UI Done | Submit ke local state saja |
 | Bottom Navigation | Done | 5 tab, kustom |
+| **LaporanPage (tab UI)** | **Done** | **Tab Pending + Laporan Kamu (placeholder)** |
+| **PendingLaporan model** | **Done** | **Siap migrasi ke Room Entity** |
+| **LaporanViewModel** | **Done** | **StateFlow + TODO stubs untuk Room & WorkManager** |
 | Upload media (foto/video) | Belum | UI ada, logika belum |
 | GPS / detect location | Belum | Button ada, logika belum |
 | View on Maps | Belum | Callback kosong |
 | Integrasi Supabase | Belum | Client siap, belum dihubungkan |
-| ViewModel (InputFormViewmodel) | Belum diintegrasikan | Ada tapi belum dipakai di form |
+| InputFormViewmodel | Belum diintegrasikan | Ada tapi belum dipakai di form |
+| Offline: Room DB | Belum | Struktur folder `data/local` sudah ada |
+| Offline: SyncWorker | Belum | Folder `worker` sudah ada |
+| Offline: NetworkMonitor | Belum | Akan inject ke LaporanViewModel |
 | Screen: Explore | Belum ada | Route terdaftar di navbar |
-| Screen: Laporan (my reports) | Belum ada | Route terdaftar di navbar |
+| Screen: Laporan Kamu | Placeholder | Tab ada di LaporanPage, konten belum |
 | Screen: Account/Profile | Belum ada | Route terdaftar di navbar |
 | Autentikasi user | Belum ada | `user_id` ada di `ReportModel` |
 | Mapping LaporanItem ke ReportModel | Belum ada | Dua model terpisah tanpa koneksi |

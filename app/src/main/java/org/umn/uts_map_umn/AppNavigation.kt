@@ -11,6 +11,7 @@ import androidx.navigation.navArgument
 import org.umn.uts_map_umn.Pages.AddLaporanScreen
 import org.umn.uts_map_umn.Pages.HomePage
 import org.umn.uts_map_umn.Pages.LaporanDetailPage
+import org.umn.uts_map_umn.Pages.LaporanPage
 import org.umn.uts_map_umn.data.LaporanItem
 import org.umn.uts_map_umn.data.Reporter
 
@@ -113,6 +114,13 @@ fun AppNavigation() {
                     laporanList.add(newReport)
                     navController.popBackStack()
                 }
+            )
+        }
+
+        composable("laporan") {
+            LaporanPage(
+                currentRoute = "laporan",
+                onNavigate = { route -> navController.navigate(route) }
             )
         }
 
