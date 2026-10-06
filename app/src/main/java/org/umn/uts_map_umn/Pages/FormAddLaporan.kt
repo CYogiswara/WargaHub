@@ -34,6 +34,7 @@ private val LocationIconBg = Color(0xFFFDF2E9)
 @Composable
 fun AddLaporanScreen(
     onBackClicked: () -> Unit,
+    onOpenCamera: () -> Unit,
     onAddLaporan: (title: String, location: String, tags: List<String>, imgUrl: String, description: String) -> Unit
 ) {
     //State Field
@@ -101,7 +102,7 @@ fun AddLaporanScreen(
                         )
                     }
                     .clickable {
-
+                        onOpenCamera()
                     },
                 contentAlignment = Alignment.Center
             ) {
