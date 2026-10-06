@@ -12,6 +12,7 @@ import org.umn.uts_map_umn.Pages.AddLaporanScreen
 import org.umn.uts_map_umn.Pages.HomePage
 import org.umn.uts_map_umn.Pages.LaporanDetailPage
 import org.umn.uts_map_umn.Pages.LaporanPage
+import org.umn.uts_map_umn.Pages.MockCameraScreen
 import org.umn.uts_map_umn.data.LaporanItem
 import org.umn.uts_map_umn.data.Reporter
 
@@ -98,6 +99,7 @@ fun AppNavigation() {
         composable("add_laporan") {
             AddLaporanScreen(
                 onBackClicked = { navController.popBackStack() },
+                onOpenCamera = {navController.navigate("mock_camera")},
                 onAddLaporan = { title, location, tags, imgUrl, description ->
                     val newReport = LaporanItem(
                         idLaporan = laporanList.size + 1,
@@ -114,6 +116,13 @@ fun AppNavigation() {
                     laporanList.add(newReport)
                     navController.popBackStack()
                 }
+            )
+        }
+
+        composable("mock_camera"){
+            MockCameraScreen(
+                {navController.popBackStack()},
+                {navController.popBackStack()}
             )
         }
 
