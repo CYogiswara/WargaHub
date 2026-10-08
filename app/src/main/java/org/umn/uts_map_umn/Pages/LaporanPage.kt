@@ -7,7 +7,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,25 +58,6 @@ import org.umn.uts_map_umn.util.CustomBottomNavigationBar
 import org.umn.uts_map_umn.viewmodels.LaporanViewModel
 import java.util.concurrent.TimeUnit
 
-// ─── Palet Warna Adaptif (Dark / Light) ─────────────────────
-private val LightPrimaryRed = Color(0xFFA62B2B)
-private val DarkPrimaryRed = Color(0xFFFF6B6B) // Warna merah lebih terang di Dark Mode agar kontras
-
-@Composable
-private fun getAdaptiveColors(isDark: Boolean = isSystemInDarkTheme()) = object {
-    val primaryRed = if (isDark) DarkPrimaryRed else LightPrimaryRed
-    val offlineBannerBg = if (isDark) Color(0xFF2A2B2E) else Color(0xFFEFEFF0)
-    val cardBg = if (isDark) Color(0xFF1E1E22) else Color.White
-    val cardBorder = if (isDark) Color(0xFF2E3036) else Color(0xFFE5E7EB)
-    val dividerColor = if (isDark) Color(0xFF2E3036) else Color(0xFFE5E7EB)
-    val iconBg = if (isDark) Color(0xFF382618) else Color(0xFFFFF5ED)
-    val warningIcon = if (isDark) Color(0xFFFF9800) else Color(0xFFC85A17)
-    val badgeBg = if (isDark) Color(0xFFE53935) else Color.Red
-    val textPrimary = if (isDark) Color(0xFFF3F4F6) else Color(0xFF111827)
-    val textSecondary = if (isDark) Color(0xFF9CA3AF) else Color(0xFF6B7280)
-    val textTimestamp = if (isDark) Color(0xFF6B7280) else Color(0xFF9CA3AF)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LaporanPage(
@@ -89,7 +68,6 @@ fun LaporanPage(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val colors = getAdaptiveColors()
 
     val tabs = listOf("Laporan Pending", "Laporan Kamu")
     val pendingCount = uiState.pendingList.size
@@ -107,24 +85,21 @@ fun LaporanPage(
                     ) {
                         Text(
                             text = tabs[selectedTabIndex],
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = colors.textPrimary
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        // Badge Bulat Angka Laporan
+                        // Badge jumlah laporan pending
                         Box(
                             modifier = Modifier
                                 .size(24.dp)
-                                .background(colors.badgeBg, shape = CircleShape),
+                                .background(MaterialTheme.colorScheme.error, shape = CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = pendingCount.toString(),
-                                color = Color.White,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onError,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -151,12 +126,12 @@ fun LaporanPage(
             TabRow(
                 selectedTabIndex = selectedTabIndex,
                 containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = colors.primaryRed,
+                contentColor = MaterialTheme.colorScheme.primary,
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
                         height = 2.dp,
-                        color = colors.primaryRed
+                        color = MaterialTheme.colorScheme.primary
                     )
                 },
                 divider = {
@@ -164,7 +139,7 @@ fun LaporanPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(colors.dividerColor)
+                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     )
                 }
             ) {
@@ -175,9 +150,12 @@ fun LaporanPage(
                         text = {
                             Text(
                                 text = title,
-                                fontSize = 13.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (selectedTabIndex == index) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selectedTabIndex == index) colors.textPrimary else colors.textSecondary
+                                color = if (selectedTabIndex == index)
+                                    MaterialTheme.colorScheme.onSurface
+                                else
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     )
@@ -273,31 +251,26 @@ fun LaporanKamuTab(
 // ─────────────────────────────────────────────────────────────
 @Composable
 fun OfflineBanner() {
-    val colors = getAdaptiveColors()
-
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
-        color = colors.offlineBannerBg
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Text(
                 text = "Menunggu koneksi...",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = colors.textPrimary
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "Laporan anda akan otomatis dikirim saat terhubung internet.",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                color = colors.textSecondary
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -312,9 +285,6 @@ fun LaporanCardItem(
     showEditAction: Boolean = false,
     onEditClick: (() -> Unit)? = null
 ) {
-    val colors = getAdaptiveColors()
-
-    // Penentuan Ikon berdasarkan nama/judul sederhana
     val isWarning = laporan.title.contains("macet", ignoreCase = true) ||
             laporan.title.contains("perbaikan", ignoreCase = true) ||
             laporan.title.contains("kecelakaan", ignoreCase = true)
@@ -324,10 +294,14 @@ fun LaporanCardItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(16.dp)),
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                RoundedCornerShape(16.dp)
+            ),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardBg)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -336,22 +310,22 @@ fun LaporanCardItem(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            // Icon Lingkaran Warning/Trending
+            // Ikon lingkaran kategori laporan
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(colors.iconBg, shape = CircleShape),
+                    .background(MaterialTheme.colorScheme.primaryContainer, shape = CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = colors.warningIcon,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(18.dp)
                 )
             }
 
-            // Konten Teks Laporan
+            // Konten teks laporan
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -360,11 +334,8 @@ fun LaporanCardItem(
                 ) {
                     Text(
                         text = laporan.title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = colors.textPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -372,8 +343,8 @@ fun LaporanCardItem(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = laporan.createdAt.toRelativeTimeString(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = colors.textTimestamp
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.outline
                     )
                 }
 
@@ -381,25 +352,19 @@ fun LaporanCardItem(
 
                 Text(
                     text = laporan.description.ifEmpty { "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua." },
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp
-                    ),
-                    color = colors.textSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                // Tombol "Edit this report" jika di Tab Laporan Kamu
+                // Tombol edit laporan (hanya di tab Laporan Kamu)
                 if (showEditAction) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = "Edit this report",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.primaryRed,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable { onEditClick?.invoke() }
                     )
                 }
@@ -413,8 +378,6 @@ fun LaporanCardItem(
 // ─────────────────────────────────────────────────────────────
 @Composable
 fun PendingEmptyState() {
-    val colors = getAdaptiveColors()
-
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -425,8 +388,9 @@ fun PendingEmptyState() {
         ) {
             Text(
                 text = "Tidak Ada Laporan",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = colors.textSecondary
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

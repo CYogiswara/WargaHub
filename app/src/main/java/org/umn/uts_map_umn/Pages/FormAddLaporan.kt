@@ -18,17 +18,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-
-private val PrimaryDarkRed = Color(0xFFA32A2A)
-private val LightBgColor = Color(0xFFF9FAFB)
-private val BorderColor = Color(0xFFE5E7EB)
-private val LocationIconBg = Color(0xFFFDF2E9)
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -37,18 +30,19 @@ fun AddLaporanScreen(
     onOpenCamera: () -> Unit,
     onAddLaporan: (title: String, location: String, tags: List<String>, imgUrl: String, description: String) -> Unit
 ) {
-    //State Field
-    var title by rememberSaveable() { mutableStateOf("") }
-    var location by rememberSaveable() { mutableStateOf("") }
-    var description by rememberSaveable() { mutableStateOf("") }
-    var selectedImgUrl by rememberSaveable() { mutableStateOf("") } // Dapat diisi URL / Path hasil pick gambar
-    var selectedTags by rememberSaveable() { mutableStateOf(setOf("Traffic")) } // Default terpilih sesuai gambar
+    var title by rememberSaveable { mutableStateOf("") }
+    var location by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var selectedImgUrl by rememberSaveable { mutableStateOf("") }
+    var selectedTags by rememberSaveable { mutableStateOf(setOf("Traffic")) }
 
-    //Daftar Tag Pilihan
     val availableTags = listOf("Trend", "Lost Items", "Traffic", "Accident", "Crime", "Weather", "Event")
 
+    // Captured here so drawWithContent lambda can reference theme color without @Composable context
+    val outlineColor = MaterialTheme.colorScheme.outline
+
     Scaffold(
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -58,33 +52,32 @@ fun AddLaporanScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
 
-            //Back
+            // Back button
             IconButton(
                 onClick = onBackClicked,
                 modifier = Modifier
                     .size(40.dp)
-                    .background(Color(0xFF808080), shape = CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = Color.White
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            //Title
+            // Page title
             Text(
                 text = "Posting Laporan",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            //Upload Media Box (Dotted Border)
+            // Upload media box (dotted border)
             val stroke = Stroke(
                 width = 3f,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f)
@@ -96,47 +89,43 @@ fun AddLaporanScreen(
                     .drawWithContent {
                         drawContent()
                         drawRoundRect(
-                            color = Color(0xFFD1D5DB),
+                            color = outlineColor,
                             style = stroke,
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
                         )
                     }
-                    .clickable {
-                        onOpenCamera()
-                    },
+                    .clickable { onOpenCamera() },
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         imageVector = Icons.Outlined.CameraAlt,
                         contentDescription = null,
-                        tint = Color.Gray,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(32.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Add Photo or Video Evidence",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = Color(0xFF4B5563)
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Tap to browse files",
-                        fontSize = 12.sp,
-                        color = Color.Gray
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            //Title Input
+            // Title input
             Text(
                 text = "Title",
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = Color.Black
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
@@ -145,29 +134,28 @@ fun AddLaporanScreen(
                 placeholder = {
                     Text(
                         "What is happening? E.g., 'Flooded street on Maple'",
-                        fontSize = 13.sp,
-                        color = Color.LightGray
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = LightBgColor,
-                    focusedContainerColor = Color.White,
-                    unfocusedBorderColor = BorderColor,
-                    focusedBorderColor = PrimaryDarkRed
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary
                 ),
                 singleLine = true
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            //Incident Location Input
+            // Incident location input
             Text(
                 text = "Incident Location",
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = Color.Black
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             Row(
@@ -180,41 +168,44 @@ fun AddLaporanScreen(
                     placeholder = {
                         Text(
                             "Detecting location...",
-                            fontSize = 13.sp,
-                            color = Color.LightGray
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.outline
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.LocationOn,
                             contentDescription = null,
-                            tint = Color.Gray,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = LightBgColor,
-                        focusedContainerColor = Color.White,
-                        unfocusedBorderColor = BorderColor,
-                        focusedBorderColor = PrimaryDarkRed
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary
                     ),
                     singleLine = true
                 )
 
-                //GPS / Map Button
+                // GPS / Map button
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(LocationIconBg, RoundedCornerShape(10.dp))
-                        .clickable { /* INI NANTI BUAT GPS */ },
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            RoundedCornerShape(10.dp)
+                        )
+                        .clickable { /* GPS */ },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.LocationOn,
                         contentDescription = "Detect Location",
-                        tint = PrimaryDarkRed,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -222,12 +213,11 @@ fun AddLaporanScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            //Select Tags (Multi-select)
+            // Tag multi-select
             Text(
                 text = "Select Tags (Multi-select)",
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = Color.Black
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -240,12 +230,14 @@ fun AddLaporanScreen(
                     Box(
                         modifier = Modifier
                             .background(
-                                color = if (isSelected) PrimaryDarkRed else Color.White,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.surface,
                                 shape = RoundedCornerShape(20.dp)
                             )
                             .border(
                                 width = 1.dp,
-                                color = if (isSelected) PrimaryDarkRed else BorderColor,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outline,
                                 shape = RoundedCornerShape(20.dp)
                             )
                             .clickable {
@@ -259,9 +251,10 @@ fun AddLaporanScreen(
                     ) {
                         Text(
                             text = tag,
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,
-                            color = if (isSelected) Color.White else Color(0xFF374151)
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -269,12 +262,11 @@ fun AddLaporanScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            //Detailed Description
+            // Detailed description
             Text(
                 text = "Detailed Description",
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = Color.Black
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
@@ -283,8 +275,8 @@ fun AddLaporanScreen(
                 placeholder = {
                     Text(
                         "Explain the situation. Include scope, alternative routes or safety hazards...",
-                        fontSize = 13.sp,
-                        color = Color.LightGray
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline
                     )
                 },
                 modifier = Modifier
@@ -292,16 +284,16 @@ fun AddLaporanScreen(
                     .height(110.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = LightBgColor,
-                    focusedContainerColor = Color.White,
-                    unfocusedBorderColor = BorderColor,
-                    focusedBorderColor = PrimaryDarkRed
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary
                 )
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            //Submit Button
+            // Submit button
             Button(
                 onClick = {
                     if (title.isNotEmpty()) {
@@ -317,14 +309,15 @@ fun AddLaporanScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryDarkRed),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                ),
                 shape = RoundedCornerShape(25.dp)
             ) {
                 Text(
                     text = "Publish Community Alert",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
 
