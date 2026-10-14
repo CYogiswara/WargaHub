@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -14,31 +16,31 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.umn.uts_map_umn.viewmodels.InputFormViewmodel
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddLaporanScreen(
     onBackClicked: () -> Unit,
     onOpenCamera: () -> Unit,
-    onAddLaporan: (title: String, location: String, tags: List<String>, imgUrl: String, description: String) -> Unit
+    onAddLaporan: (title: String, location: String, tags: List<String>, imgUrl: String, description: String) -> Unit,
+    viewModel: InputFormViewmodel = viewModel()
 ) {
-    var title by rememberSaveable { mutableStateOf("") }
-    var location by rememberSaveable { mutableStateOf("") }
-    var description by rememberSaveable { mutableStateOf("") }
-    var selectedImgUrl by rememberSaveable { mutableStateOf("") }
-    var selectedTags by rememberSaveable { mutableStateOf(setOf("Traffic")) }
-
+    val focusManager = LocalFocusManager.current
     val availableTags = listOf("Trend", "Lost Items", "Traffic", "Accident", "Crime", "Weather", "Event")
 
-    // Captured here so drawWithContent lambda can reference theme color without @Composable context
     val outlineColor = MaterialTheme.colorScheme.outline
 
     Scaffold(
@@ -68,7 +70,6 @@ fun AddLaporanScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Page title
             Text(
                 text = "Posting Laporan",
                 style = MaterialTheme.typography.titleLarge,
@@ -77,7 +78,7 @@ fun AddLaporanScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Upload media box (dotted border)
+            // ── Upload media box (dotted border) ──────────────
             val stroke = Stroke(
                 width = 3f,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f)
@@ -121,7 +122,7 @@ fun AddLaporanScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Title input
+            // ── 1. Title ──────────────────────────────────────
             Text(
                 text = "Title",
                 style = MaterialTheme.typography.titleMedium,
@@ -129,8 +130,11 @@ fun AddLaporanScreen(
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
+                value = viewModel.title,
+                onValueChange = {
+                    viewModel.title = it
+                    if (viewModel.titleError != null) viewModel.titleError = null
+                },
                 placeholder = {
                     Text(
                         "What is happening? E.g., 'Flooded street on Maple'",
@@ -138,20 +142,32 @@ fun AddLaporanScreen(
                         color = MaterialTheme.colorScheme.outline
                     )
                 },
+                isError = viewModel.titleError != null,
+                supportingText = viewModel.titleError?.let { msg ->
+                    { Text(msg, color = MaterialTheme.colorScheme.error) }
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    errorBorderColor = MaterialTheme.colorScheme.error
                 ),
                 singleLine = true
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Incident location input
+            // ── 2. Incident Location ──────────────────────────
             Text(
                 text = "Incident Location",
                 style = MaterialTheme.typography.titleMedium,
@@ -159,12 +175,15 @@ fun AddLaporanScreen(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
-                    value = location,
-                    onValueChange = { location = it },
+                    value = viewModel.location,
+                    onValueChange = {
+                        viewModel.location = it
+                        if (viewModel.locationError != null) viewModel.locationError = null
+                    },
                     placeholder = {
                         Text(
                             "Detecting location...",
@@ -180,18 +199,29 @@ fun AddLaporanScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     },
+                    isError = viewModel.locationError != null,
+                    supportingText = viewModel.locationError?.let { msg ->
+                        { Text(msg, color = MaterialTheme.colorScheme.error) }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Next
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                    ),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        errorBorderColor = MaterialTheme.colorScheme.error
                     ),
                     singleLine = true
                 )
 
-                // GPS / Map button
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -213,7 +243,7 @@ fun AddLaporanScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Tag multi-select
+            // ── 3. Select Tags ────────────────────────────────
             Text(
                 text = "Select Tags (Multi-select)",
                 style = MaterialTheme.typography.titleMedium,
@@ -226,7 +256,7 @@ fun AddLaporanScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 availableTags.forEach { tag ->
-                    val isSelected = selectedTags.contains(tag)
+                    val isSelected = viewModel.selectedTags.contains(tag)
                     Box(
                         modifier = Modifier
                             .background(
@@ -240,13 +270,7 @@ fun AddLaporanScreen(
                                         else MaterialTheme.colorScheme.outline,
                                 shape = RoundedCornerShape(20.dp)
                             )
-                            .clickable {
-                                selectedTags = if (isSelected) {
-                                    selectedTags - tag
-                                } else {
-                                    selectedTags + tag
-                                }
-                            }
+                            .clickable { viewModel.toggleTag(tag) }
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
                         Text(
@@ -262,7 +286,7 @@ fun AddLaporanScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Detailed description
+            // ── 4. Detailed Description ───────────────────────
             Text(
                 text = "Detailed Description",
                 style = MaterialTheme.typography.titleMedium,
@@ -270,8 +294,11 @@ fun AddLaporanScreen(
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
+                value = viewModel.description,
+                onValueChange = {
+                    viewModel.description = it
+                    if (viewModel.descriptionError != null) viewModel.descriptionError = null
+                },
                 placeholder = {
                     Text(
                         "Explain the situation. Include scope, alternative routes or safety hazards...",
@@ -279,6 +306,17 @@ fun AddLaporanScreen(
                         color = MaterialTheme.colorScheme.outline
                     )
                 },
+                isError = viewModel.descriptionError != null,
+                supportingText = viewModel.descriptionError?.let { msg ->
+                    { Text(msg, color = MaterialTheme.colorScheme.error) }
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { focusManager.clearFocus() }
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(110.dp),
@@ -287,22 +325,23 @@ fun AddLaporanScreen(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    errorBorderColor = MaterialTheme.colorScheme.error
                 )
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Submit button
+            // ── Submit — diblokir sampai semua valid ──────────
             Button(
                 onClick = {
-                    if (title.isNotEmpty()) {
+                    if (viewModel.validate()) {
                         onAddLaporan(
-                            title,
-                            location,
-                            selectedTags.toList(),
-                            selectedImgUrl,
-                            description
+                            viewModel.title,
+                            viewModel.location,
+                            viewModel.selectedTags,
+                            "",
+                            viewModel.description
                         )
                     }
                 },
@@ -310,7 +349,8 @@ fun AddLaporanScreen(
                     .fillMaxWidth()
                     .height(50.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 ),
                 shape = RoundedCornerShape(25.dp)
             ) {
