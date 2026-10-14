@@ -6,7 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import org.umn.uts_map_umn.ui.theme.PillShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -154,7 +154,7 @@ fun AddLaporanScreen(
                     onNext = { focusManager.moveFocus(FocusDirection.Down) }
                 ),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -211,7 +211,7 @@ fun AddLaporanScreen(
                         onNext = { focusManager.moveFocus(FocusDirection.Down) }
                     ),
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = OutlinedTextFieldDefaults.colors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -227,7 +227,7 @@ fun AddLaporanScreen(
                         .size(48.dp)
                         .background(
                             MaterialTheme.colorScheme.primaryContainer,
-                            RoundedCornerShape(10.dp)
+                            MaterialTheme.shapes.medium
                         )
                         .clickable { /* GPS */ },
                     contentAlignment = Alignment.Center
@@ -262,13 +262,13 @@ fun AddLaporanScreen(
                             .background(
                                 color = if (isSelected) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.surface,
-                                shape = RoundedCornerShape(20.dp)
+                                shape = MaterialTheme.shapes.extraLarge
                             )
                             .border(
                                 width = 1.dp,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.outline,
-                                shape = RoundedCornerShape(20.dp)
+                                shape = MaterialTheme.shapes.extraLarge
                             )
                             .clickable { viewModel.toggleTag(tag) }
                             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -320,7 +320,7 @@ fun AddLaporanScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(110.dp),
-                shape = RoundedCornerShape(10.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -352,7 +352,7 @@ fun AddLaporanScreen(
                     containerColor = MaterialTheme.colorScheme.primary,
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 ),
-                shape = RoundedCornerShape(25.dp)
+                shape = PillShape
             ) {
                 Text(
                     text = "Publish Community Alert",

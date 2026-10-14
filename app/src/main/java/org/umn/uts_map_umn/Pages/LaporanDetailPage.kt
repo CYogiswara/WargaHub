@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -118,7 +117,7 @@ fun LaporanDetailPage(
                         laporan.tags.take(2).forEach { tag ->
                             Surface(
                                 color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = RoundedCornerShape(4.dp)
+                                shape = MaterialTheme.shapes.extraSmall
                             ) {
                                 Text(
                                     text = tag.uppercase(),
@@ -132,7 +131,7 @@ fun LaporanDetailPage(
 
                     Surface(
                         color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = MaterialTheme.shapes.large
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -217,7 +216,7 @@ fun LaporanDetailPage(
 
                 OutlinedButton(
                     onClick = { onViewOnMapClick(laporan.location) },
-                    shape = RoundedCornerShape(20.dp)
+                    shape = MaterialTheme.shapes.extraLarge
                 ) {
                     Icon(
                         imageVector = Icons.Default.LocationOn,

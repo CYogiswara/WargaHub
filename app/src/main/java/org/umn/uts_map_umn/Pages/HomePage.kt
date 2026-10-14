@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import org.umn.uts_map_umn.ui.theme.Shapes
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,12 +108,12 @@ fun HomePage(
 
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(MaterialTheme.shapes.extraLarge)
                             .background(containerColor)
                             .border(
                                 width = 1.dp,
                                 color = borderColor,
-                                shape = RoundedCornerShape(20.dp)
+                                shape = MaterialTheme.shapes.extraLarge
                             )
                             .clickable { selectedTag = tag }
                             .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -194,7 +194,7 @@ fun LaporanCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(MaterialTheme.shapes.small),
                     contentScale = ContentScale.Crop,
                 )
                 Spacer(modifier = Modifier.height(12.dp))

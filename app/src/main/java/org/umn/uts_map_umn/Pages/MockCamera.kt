@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import org.umn.uts_map_umn.ui.theme.GalleryShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
@@ -185,9 +185,9 @@ fun MockCameraScreen(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(GalleryShape)
                         .background(Color.Gray.copy(alpha = 0.5f))
-                        .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.6f), GalleryShape)
                         .clickable { /* Open Gallery */ },
                     contentAlignment = Alignment.Center
                 ) {
