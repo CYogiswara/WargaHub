@@ -8,7 +8,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import org.umn.uts_map_umn.Pages.AccountPage
 import org.umn.uts_map_umn.Pages.AddLaporanScreen
+import org.umn.uts_map_umn.Pages.ExplorePage
 import org.umn.uts_map_umn.Pages.HomePage
 import org.umn.uts_map_umn.Pages.LaporanDetailPage
 import org.umn.uts_map_umn.Pages.LaporanPage
@@ -129,6 +131,20 @@ fun AppNavigation() {
         composable("laporan") {
             LaporanPage(
                 currentRoute = "laporan",
+                onNavigate = { route -> navController.navigate(route) }
+            )
+        }
+
+        composable("explore") {
+            ExplorePage(
+                currentRoute = "explore",
+                onNavigate = { route -> navController.navigate(route) }
+            )
+        }
+
+        composable("account") {
+            AccountPage(
+                currentRoute = "account",
                 onNavigate = { route -> navController.navigate(route) }
             )
         }
