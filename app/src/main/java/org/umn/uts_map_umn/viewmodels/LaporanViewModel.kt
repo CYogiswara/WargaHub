@@ -10,18 +10,6 @@ import kotlinx.coroutines.launch
 import org.umn.uts_map_umn.data.PendingLaporan
 import org.umn.uts_map_umn.data.SyncStatus
 
-// ============================================================
-// LaporanViewModel.kt
-//
-// ViewModel untuk LaporanPage (tab Laporan Pending & Laporan Kamu).
-//
-// Arsitektur Offline (roadmap):
-//   1. Inject LaporanRepository (abstraksi Room DAO + Supabase)
-//   2. Observasi NetworkMonitor (ConnectivityManager / WorkManager)
-//   3. Saat online, trigger SyncWorker untuk upload semua PENDING
-//   4. Update SyncStatus di Room → UI ter-refresh via StateFlow
-// ============================================================
-
 data class LaporanUiState(
     val pendingList: List<PendingLaporan> = emptyList(),
     val isOffline: Boolean = false,
@@ -37,21 +25,17 @@ class LaporanViewModel : ViewModel() {
         loadDummyData()
     }
 
-    // ----------------------------------------------------------
-    // Saat Room & Repository diintegrasikan, ganti loadDummyData()
-    // dengan observasi Flow dari DAO:
-    //
+    // TODO: Ganti loadDummyData() dengan observasi Flow dari repository:
     //   viewModelScope.launch {
     //       repository.getPendingLaporanFlow().collect { list ->
     //           _uiState.update { it.copy(pendingList = list) }
     //       }
     //   }
-    // ----------------------------------------------------------
     private fun loadDummyData() {
         val now = System.currentTimeMillis()
         _uiState.update { state ->
             state.copy(
-                isOffline = true, // Simulasi kondisi offline untuk preview
+                isOffline = true,
                 pendingList = listOf(
                     PendingLaporan(
                         localId = 1,
@@ -59,7 +43,7 @@ class LaporanViewModel : ViewModel() {
                         location = "Depan UMN",
                         tags = listOf("Traffic"),
                         description = "Ada perbaikan jalan di depan UMN, kemacetan panjang hingga 2 km ke arah Serpong.",
-                        createdAt = now - 2 * 60 * 1000L, // 2 menit lalu
+                        createdAt = now - 2 * 60 * 1000L,
                         syncStatus = SyncStatus.PENDING
                     ),
                     PendingLaporan(
@@ -68,7 +52,7 @@ class LaporanViewModel : ViewModel() {
                         location = "Gading Serpong",
                         tags = listOf("Event"),
                         description = "Ada cafe baru buka di area Gading Serpong, konsepnya outdoor dan ada live music setiap malam.",
-                        createdAt = now - 2 * 60 * 60 * 1000L, // 2 jam lalu
+                        createdAt = now - 2 * 60 * 60 * 1000L,
                         syncStatus = SyncStatus.FAILED,
                         lastError = "Koneksi terputus saat upload"
                     )
@@ -77,41 +61,28 @@ class LaporanViewModel : ViewModel() {
         }
     }
 
-    /**
-     * Tambah laporan baru ke antrian pending.
-     * Dipanggil dari FormAddLaporan saat user submit dalam kondisi offline.
-     *
-     * TODO: Simpan ke Room DB via Repository.
-     */
+    // Tambah laporan baru ke antrian pending.
+    // TODO: Simpan ke local storage via repository.insert(laporan)
     fun addPendingLaporan(laporan: PendingLaporan) {
         viewModelScope.launch {
             _uiState.update { state ->
                 state.copy(pendingList = state.pendingList + laporan)
             }
-            // TODO: repository.insertPendingLaporan(laporan)
         }
     }
 
-    /**
-     * Hapus laporan dari antrian pending (misal setelah berhasil sync).
-     *
-     * TODO: Hapus dari Room via Repository.
-     */
+    // Hapus laporan dari antrian (misal setelah berhasil sync).
+    // TODO: Hapus dari local storage via repository.delete(localId)
     fun removePendingLaporan(localId: Int) {
         viewModelScope.launch {
             _uiState.update { state ->
                 state.copy(pendingList = state.pendingList.filter { it.localId != localId })
             }
-            // TODO: repository.deletePendingLaporan(localId)
         }
     }
 
-    /**
-     * Trigger manual sync — kirim semua laporan pending ke Supabase.
-     * Dipanggil saat user pull-to-refresh atau saat network kembali tersedia.
-     *
-     * TODO: Panggil SyncWorker atau repository.syncAll()
-     */
+    // Trigger sync semua laporan pending ke server.
+    // TODO: Panggil repository.syncAll() saat backend diintegrasikan
     fun syncPendingLaporan() {
         viewModelScope.launch {
             _uiState.update { it.copy(isSyncing = true) }
@@ -120,11 +91,8 @@ class LaporanViewModel : ViewModel() {
         }
     }
 
-    /**
-     * Update status koneksi. Dipanggil dari NetworkMonitor callback.
-     *
-     * TODO: Inject NetworkMonitor dan observasi secara otomatis.
-     */
+    // Update status koneksi dari NetworkMonitor.
+    // TODO: Inject NetworkMonitor dan observasi secara otomatis
     fun setOfflineStatus(isOffline: Boolean) {
         _uiState.update { it.copy(isOffline = isOffline) }
     }
