@@ -315,7 +315,7 @@ fun AddLaporanScreen(
             // ── Submit — diblokir sampai semua valid ──────────
             Button(
                 onClick = {
-                    if (viewModel.validate()) {
+                    viewModel.submit {
                         onAddLaporan(
                             viewModel.title,
                             viewModel.location,
@@ -325,6 +325,7 @@ fun AddLaporanScreen(
                         )
                     }
                 },
+                enabled = !viewModel.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
@@ -334,10 +335,27 @@ fun AddLaporanScreen(
                 ),
                 shape = PillShape
             ) {
+                if (viewModel.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = "Publish Community Alert",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+            }
+
+            viewModel.submitError?.let { msg ->
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Publish Community Alert",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 

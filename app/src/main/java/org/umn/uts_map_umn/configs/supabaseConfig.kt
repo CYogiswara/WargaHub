@@ -1,25 +1,35 @@
 package org.umn.uts_map_umn.configs
 
-// TODO: Inisialisasi Supabase client di sini saat integrasi backend
-//
-// import io.github.jan.supabase.createSupabaseClient
-// import io.github.jan.supabase.postgrest.Postgrest
-//
-// val supabase = createSupabaseClient(
-//     supabaseUrl = "YOUR_SUPABASE_URL",
-//     supabaseKey = "YOUR_SUPABASE_KEY",
-// ) { install(Postgrest) }
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import org.umn.uts_map_umn.BuildConfig
 
-// Model data untuk laporan yang akan dikirim ke backend.
-// Tambahkan @Serializable saat Supabase SDK sudah diintegrasikan.
+// Nama tabel laporan di Supabase.
+const val REPORTS_TABLE = "reports"
+
+// Supabase client (singleton). URL & key diambil dari local.properties via BuildConfig.
+val supabase: SupabaseClient by lazy {
+    createSupabaseClient(
+        supabaseUrl = BuildConfig.SUPABASE_URL,
+        supabaseKey = BuildConfig.SUPABASE_KEY,
+    ) {
+        install(Postgrest)
+    }
+}
+
+// Model data untuk laporan yang dikirim ke tabel `reports`.
+@Serializable
 data class ReportModel(
-    val userId: String? = null,
-    val title: String,
-    val description: String,
-    val locationName: String? = null,
-    val latitude: Double? = null,
-    val longitude: Double? = null,
-    val tags: List<String> = emptyList(),
-    val mediaUrl: String? = null,
-    val mediaType: String = "image",
+    @SerialName("user_id") val userId: String? = null,
+    @SerialName("title") val title: String,
+    @SerialName("description") val description: String,
+    @SerialName("location_name") val locationName: String? = null,
+    @SerialName("latitude") val latitude: Double? = null,
+    @SerialName("longitude") val longitude: Double? = null,
+    @SerialName("tags") val tags: List<String> = emptyList(),
+    @SerialName("media_url") val mediaUrl: String? = null,
+    @SerialName("media_type") val mediaType: String = "image",
 )
