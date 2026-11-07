@@ -1,9 +1,13 @@
 package org.umn.uts_map_umn
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.navigation.NavType
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -21,6 +25,17 @@ import org.umn.uts_map_umn.data.Reporter
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val navbarRoutes = setOf("homepage", "explore", "add_laporan", "laporan", "account")
+    val navbarEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? = {
+        if (initialState.destination.route in navbarRoutes && targetState.destination.route in navbarRoutes) {
+            EnterTransition.None
+        } else null
+    }
+    val navbarExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? = {
+        if (initialState.destination.route in navbarRoutes && targetState.destination.route in navbarRoutes) {
+            ExitTransition.None
+        } else null
+    }
 
     // Master Reporter List
     val reporterList = remember {
@@ -86,7 +101,13 @@ fun AppNavigation() {
         navController = navController,
         startDestination = "homepage"
     ) {
-        composable("homepage") {
+        composable(
+            "homepage",
+            enterTransition = navbarEnterTransition,
+            exitTransition = navbarExitTransition,
+            popEnterTransition = navbarEnterTransition,
+            popExitTransition = navbarExitTransition
+        ) {
             HomePage(
                 laporanList = laporanList,
                 reporterList = reporterList,
@@ -98,7 +119,13 @@ fun AppNavigation() {
             )
         }
 
-        composable("add_laporan") {
+        composable(
+            "add_laporan",
+            enterTransition = navbarEnterTransition,
+            exitTransition = navbarExitTransition,
+            popEnterTransition = navbarEnterTransition,
+            popExitTransition = navbarExitTransition
+        ) {
             AddLaporanScreen(
                 onBackClicked = { navController.popBackStack() },
                 onOpenCamera = {navController.navigate("mock_camera")},
@@ -128,21 +155,39 @@ fun AppNavigation() {
             )
         }
 
-        composable("laporan") {
+        composable(
+            "laporan",
+            enterTransition = navbarEnterTransition,
+            exitTransition = navbarExitTransition,
+            popEnterTransition = navbarEnterTransition,
+            popExitTransition = navbarExitTransition
+        ) {
             LaporanPage(
                 currentRoute = "laporan",
                 onNavigate = { route -> navController.navigate(route) }
             )
         }
 
-        composable("explore") {
+        composable(
+            "explore",
+            enterTransition = navbarEnterTransition,
+            exitTransition = navbarExitTransition,
+            popEnterTransition = navbarEnterTransition,
+            popExitTransition = navbarExitTransition
+        ) {
             ExplorePage(
                 currentRoute = "explore",
                 onNavigate = { route -> navController.navigate(route) }
             )
         }
 
-        composable("account") {
+        composable(
+            "account",
+            enterTransition = navbarEnterTransition,
+            exitTransition = navbarExitTransition,
+            popEnterTransition = navbarEnterTransition,
+            popExitTransition = navbarExitTransition
+        ) {
             AccountPage(
                 currentRoute = "account",
                 onNavigate = { route -> navController.navigate(route) }
