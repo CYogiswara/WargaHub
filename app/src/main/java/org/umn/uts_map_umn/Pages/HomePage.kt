@@ -1,6 +1,7 @@
 package org.umn.uts_map_umn.Pages
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -102,9 +103,9 @@ fun HomePage(
                 tags.forEach { tag ->
                     val isSelected = selectedTag == tag
 
-                    val containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-                    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                    val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
+                    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
+                    val borderColor = containerColor
 
                     Box(
                         modifier = Modifier
@@ -181,7 +182,9 @@ fun LaporanCard(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clickable { onClick(laporan.idLaporan) },
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
@@ -232,6 +235,12 @@ fun LaporanCard(
                     laporan.tags.forEach { tag ->
                         SuggestionChip(
                             onClick = { },
+                            shape = MaterialTheme.shapes.extraLarge,
+                            border = BorderStroke(0.dp, MaterialTheme.colorScheme.secondaryContainer),
+                            colors = androidx.compose.material3.SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ),
                             label = {
                                 Text(
                                     text = "#$tag",

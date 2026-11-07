@@ -97,7 +97,9 @@ fun ExplorePage(
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.primary
+                    unfocusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+                    focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.secondaryContainer
                 )
             )
             if (selectedTag != null) {
@@ -105,11 +107,11 @@ fun ExplorePage(
                     onClick = { },
                     label = { Text(selectedTag.orEmpty()) },
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primaryContainer),
                     shape = MaterialTheme.shapes.extraLarge,
                     colors = SuggestionChipDefaults.suggestionChipColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        labelColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 )
                 Text("Latest News and Alerts", style = MaterialTheme.typography.titleLarge,
@@ -142,9 +144,9 @@ fun ExplorePage(
                                 colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
                                 Column(Modifier.padding(14.dp)) {
-                                    Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                                    Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center) {
-                                        Icon(category.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        Icon(category.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                                     }
                                     Spacer(Modifier.height(12.dp))
                                     Text(category.tag, style = MaterialTheme.typography.titleMedium)
