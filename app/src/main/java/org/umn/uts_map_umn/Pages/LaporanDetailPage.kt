@@ -1,5 +1,8 @@
 package org.umn.uts_map_umn.Pages
 
+import org.umn.uts_map_umn.util.ReportTag
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import org.umn.uts_map_umn.data.LaporanItem
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LaporanDetailPage(
     laporan: LaporanItem,
@@ -113,21 +117,14 @@ fun LaporanDetailPage(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        laporan.tags.take(2).forEach { tag ->
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = MaterialTheme.shapes.extraSmall
-                            ) {
-                                Text(
-                                    text = tag.uppercase(),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
+                    FlowRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        laporan.tags.forEach { tag -> ReportTag(tag, label = tag.uppercase()) }
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Surface(
                         color = MaterialTheme.colorScheme.primary,

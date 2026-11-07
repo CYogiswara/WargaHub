@@ -1,5 +1,8 @@
 package org.umn.uts_map_umn.Pages
 
+import org.umn.uts_map_umn.ui.theme.tagColors
+import org.umn.uts_map_umn.util.ReportTag
+import org.umn.uts_map_umn.util.ReportTagFilter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -104,16 +107,11 @@ fun ExplorePage(
                 )
             )
             if (selectedTag != null) {
-                SuggestionChip(
-                    onClick = { },
-                    label = { Text(selectedTag.orEmpty()) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primaryContainer),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = SuggestionChipDefaults.suggestionChipColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                ReportTagFilter(
+                    tag = selectedTag.orEmpty(),
+                    selected = true,
+                    onClick = { clearCategory() },
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Text("Latest News and Alerts", style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
@@ -136,6 +134,7 @@ fun ExplorePage(
                 items(categories.chunked(2), key = { it.first().tag }) { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { category ->
+                            val categoryColors = tagColors(category.tag)
                             val count = laporanList.count { report -> report.tags.any { it.equals(category.tag, true) } }
                             OutlinedCard(
                                 onClick = { selectedTag = category.tag },
@@ -145,12 +144,12 @@ fun ExplorePage(
                                 colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
                                 Column(Modifier.padding(14.dp)) {
-                                    Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                                    Box(Modifier.size(36.dp).background(categoryColors.container, CircleShape),
                                         contentAlignment = Alignment.Center) {
-                                        Icon(category.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Icon(category.icon, null, Modifier.size(20.dp), tint = categoryColors.content)
                                     }
                                     Spacer(Modifier.height(12.dp))
-                                    Text(category.tag, style = MaterialTheme.typography.titleMedium)
+                                    Text(category.tag, style = MaterialTheme.typography.titleMedium, color = categoryColors.content)
                                     Text("$count reports", style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -178,7 +177,7 @@ fun ExplorePage(
                             AsyncImage(model = report.imgUrl, contentDescription = null,
                                 modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text("EVENT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                ReportTag("Event", label = "EVENT")
                                 Text(report.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${report.location} • ${report.timestamp}", style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)

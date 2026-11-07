@@ -1,5 +1,6 @@
 package org.umn.uts_map_umn.Pages
 
+import org.umn.uts_map_umn.util.ReportTagFilter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -255,31 +256,11 @@ fun AddLaporanScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 availableTags.forEach { tag ->
-                    val isSelected = viewModel.selectedTags.contains(tag)
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.secondaryContainer,
-                                shape = MaterialTheme.shapes.extraLarge
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.secondaryContainer,
-                                shape = MaterialTheme.shapes.extraLarge
-                            )
-                            .clickable { viewModel.toggleTag(tag) }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = tag,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
+                    ReportTagFilter(
+                        tag = tag,
+                        selected = viewModel.selectedTags.contains(tag),
+                        onClick = { viewModel.toggleTag(tag) }
+                    )
                 }
             }
 

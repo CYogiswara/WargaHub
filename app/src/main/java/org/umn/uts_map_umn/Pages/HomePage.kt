@@ -1,8 +1,6 @@
 package org.umn.uts_map_umn.Pages
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import org.umn.uts_map_umn.util.ReportTagFilter
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,8 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.umn.uts_map_umn.data.LaporanItem
 import org.umn.uts_map_umn.data.Reporter
@@ -93,31 +89,11 @@ fun HomePage(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 tags.forEach { tag ->
-                    val isSelected = selectedTag == tag
-
-                    val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
-                    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
-                    val borderColor = containerColor
-
-                    Box(
-                        modifier = Modifier
-                            .clip(MaterialTheme.shapes.extraLarge)
-                            .background(containerColor)
-                            .border(
-                                width = 1.dp,
-                                color = borderColor,
-                                shape = MaterialTheme.shapes.extraLarge
-                            )
-                            .clickable { selectedTag = tag }
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
-                    ) {
-                        Text(
-                            text = tag,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor
-                        )
-                    }
+                    ReportTagFilter(
+                        tag = tag,
+                        selected = selectedTag == tag,
+                        onClick = { selectedTag = tag }
+                    )
                 }
             }
 

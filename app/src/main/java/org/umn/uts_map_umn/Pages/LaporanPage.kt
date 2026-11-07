@@ -1,5 +1,8 @@
 package org.umn.uts_map_umn.Pages
 
+import org.umn.uts_map_umn.util.ReportTag
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -278,6 +281,7 @@ fun OfflineBanner() {
 // ─────────────────────────────────────────────────────────────
 // Reusable Card Component
 // ─────────────────────────────────────────────────────────────
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LaporanCardItem(
     laporan: PendingLaporan,
@@ -356,6 +360,16 @@ fun LaporanCardItem(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                if (laporan.tags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        laporan.tags.forEach { tag -> ReportTag(tag) }
+                    }
+                }
 
                 // Tombol edit laporan (hanya di tab Laporan Kamu)
                 if (showEditAction) {
