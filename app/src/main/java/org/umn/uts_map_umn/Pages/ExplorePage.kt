@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import org.umn.uts_map_umn.data.LaporanItem
+import org.umn.uts_map_umn.util.LaporanCard
 import org.umn.uts_map_umn.util.CustomBottomNavigationBar
 
 private data class ExploreCategory(val tag: String, val icon: ImageVector)
