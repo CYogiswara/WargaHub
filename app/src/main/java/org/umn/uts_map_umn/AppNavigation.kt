@@ -176,8 +176,10 @@ fun AppNavigation() {
             popExitTransition = navbarExitTransition
         ) {
             ExplorePage(
+                laporanList = laporanList,
                 currentRoute = "explore",
-                onNavigate = { route -> navController.navigate(route) }
+                onNavigate = { route -> navController.navigate(route) },
+                onLaporanClick = { id -> navController.navigate("detail/$id") }
             )
         }
 
