@@ -12,8 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import org.umn.uts_map_umn.ui.theme.Shapes
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -30,12 +36,17 @@ import org.umn.uts_map_umn.data.LaporanItem
 import org.umn.uts_map_umn.data.Reporter
 import org.umn.uts_map_umn.util.LaporanCard
 import org.umn.uts_map_umn.util.CustomBottomNavigationBar
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomePage(
     laporanList: List<LaporanItem>,
     reporterList: List<Reporter>,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    onRefresh: () -> Unit = {},
     currentRoute: String = "homepage",
     onNavigate: (String) -> Unit,
     onLaporanClick: (Int) -> Unit
@@ -106,36 +117,69 @@ fun HomePage(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            // Filtered Laporan Feed
-            if (filteredList.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (laporanList.isEmpty()) "No reports yet."
-                        else "No reports found for \"$selectedTag\"",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(filteredList, key = { it.idLaporan }) { laporan ->
-                        LaporanCard(
-                            laporan = laporan,
-                            onClick = onLaporanClick
-                        )
+            // Filtered Laporan Feed (pull down untuk refresh)
+            PullToRefreshBox(
+                isRefreshing = isLoading,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                when {
+                    errorMessage != null && laporanList.isEmpty() -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = errorMessage,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedButton(onClick = onRefresh) { Text("Coba lagi") }
+                        }
+                    }
+
+                    filteredList.isEmpty() -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!isLoading) {
+                                Text(
+                                    text = if (laporanList.isEmpty()) "No reports yet."
+                                    else "No reports found for \"$selectedTag\"",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(filteredList, key = { it.idLaporan }) { laporan ->
+                                LaporanCard(
+                                    laporan = laporan,
+                                    onClick = { id -> onLaporanClick(id) }
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
