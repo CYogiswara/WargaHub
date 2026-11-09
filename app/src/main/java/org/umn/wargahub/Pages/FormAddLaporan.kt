@@ -28,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import org.umn.wargahub.viewmodels.InputFormViewmodel
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -36,8 +35,8 @@ import org.umn.wargahub.viewmodels.InputFormViewmodel
 fun AddLaporanScreen(
     onBackClicked: () -> Unit,
     onOpenCamera: () -> Unit,
-    onAddLaporan: (title: String, location: String, tags: List<String>, imgUrl: String, description: String) -> Unit,
-    viewModel: InputFormViewmodel = viewModel()
+    onLaporanSaved: () -> Unit,
+    viewModel: InputFormViewmodel
 ) {
     val focusManager = LocalFocusManager.current
     val availableTags = listOf("Trend", "Lost Items", "Traffic", "Accident", "Crime", "Weather", "Event")
@@ -314,17 +313,7 @@ fun AddLaporanScreen(
 
             // ── Submit — diblokir sampai semua valid ──────────
             Button(
-                onClick = {
-                    viewModel.submit {
-                        onAddLaporan(
-                            viewModel.title,
-                            viewModel.location,
-                            viewModel.selectedTags,
-                            "",
-                            viewModel.description
-                        )
-                    }
-                },
+                onClick = { viewModel.submit(onSuccess = onLaporanSaved) },
                 enabled = !viewModel.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()

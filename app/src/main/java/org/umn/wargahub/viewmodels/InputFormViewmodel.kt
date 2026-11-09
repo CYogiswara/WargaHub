@@ -7,11 +7,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.launch
-import org.umn.wargahub.configs.REPORTS_TABLE
-import org.umn.wargahub.configs.ReportModel
-import org.umn.wargahub.configs.supabase
+import kotlinx.coroutines.CancellationException
+import org.umn.wargahub.data.PendingLaporan
+import org.umn.wargahub.data.PendingLaporanRepository
 
-class InputFormViewmodel : ViewModel() {
+class InputFormViewmodel(
+    private val repository: PendingLaporanRepository
+) : ViewModel() {
 
     // ── Form field states ──────────────────────────────────────
     var title by mutableStateOf("")
@@ -46,28 +48,32 @@ class InputFormViewmodel : ViewModel() {
 
     // Validasi lalu kirim laporan ke Supabase. onSuccess dipanggil di main thread
     // setelah insert berhasil.
-    fun submit(mediaUrl: String? = null, onSuccess: () -> Unit) {
+    fun submit(onSuccess: () -> Unit) {
         if (isLoading || !validate()) return
+
+        val laporan = PendingLaporan(
+            title = title.trim(),
+            location = location.trim(),
+            description = description.trim(),
+            tags = selectedTags.toList()
+        )
 
         isLoading = true
         submitError = null
+
         viewModelScope.launch {
             try {
-                supabase.from(REPORTS_TABLE).insert(
-                    ReportModel(
-                        title = title.trim(),
-                        description = description.trim(),
-                        locationName = location.trim(),
-                        tags = selectedTags,
-                        mediaUrl = mediaUrl?.takeIf { it.isNotBlank() },
-                    )
-                )
-                onSuccess()
+                repository.enqueue(laporan)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                submitError = "Gagal mengirim laporan: ${e.message}"
+                submitError = "Gagal menyimpan laporan di perangkat. Coba lagi."
+                return@launch
             } finally {
                 isLoading = false
             }
+
+            onSuccess()
         }
     }
 }

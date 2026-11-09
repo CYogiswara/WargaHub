@@ -54,7 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import org.umn.wargahub.data.PendingLaporan
 import org.umn.wargahub.util.CustomBottomNavigationBar
 import org.umn.wargahub.viewmodels.LaporanViewModel
@@ -66,7 +65,7 @@ fun LaporanPage(
     currentRoute: String = "laporan",
     onNavigate: (String) -> Unit,
     onEditReport: ((PendingLaporan) -> Unit)? = null,
-    viewModel: LaporanViewModel = viewModel()
+    viewModel: LaporanViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
@@ -168,10 +167,21 @@ fun LaporanPage(
 
             // ── Content Tab ──────────────────────────────────
             when (selectedTabIndex) {
-                0 -> LaporanPendingTab(
-                    pendingList = uiState.pendingList,
-                    isOffline = uiState.isOffline
-                )
+                0 -> {
+                    val error = uiState.errorMessage
+                    if (error != null) {
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    } else {
+                        LaporanPendingTab(
+                            pendingList = uiState.pendingList,
+                            isOffline = false
+                        )
+                    }
+                }
                 1 -> LaporanKamuTab(
                     laporanList = uiState.pendingList,
                     onEditClick = { laporan -> onEditReport?.invoke(laporan) }

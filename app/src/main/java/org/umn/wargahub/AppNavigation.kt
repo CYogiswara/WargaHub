@@ -22,10 +22,21 @@ import org.umn.wargahub.Pages.LaporanPage
 import org.umn.wargahub.Pages.MockCameraScreen
 import org.umn.wargahub.data.Reporter
 import org.umn.wargahub.viewmodels.FeedViewModel
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import org.umn.wargahub.data.PendingLaporanRepository
+import org.umn.wargahub.data.local.WargaHubDatabase
+import org.umn.wargahub.viewmodels.InputFormViewmodel
+import org.umn.wargahub.viewmodels.LaporanViewModel
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val context = LocalContext.current.applicationContext
+    val pendingRepository = remember(context) {
+        val dao = WargaHubDatabase.getInstance(context).pendingLaporanDao()
+        PendingLaporanRepository(dao)
+    }
     val navbarRoutes = setOf("homepage", "explore", "add_laporan", "laporan", "account")
     val navbarEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? = {
         if (initialState.destination.route in navbarRoutes && targetState.destination.route in navbarRoutes) {
@@ -91,11 +102,19 @@ fun AppNavigation() {
             AddLaporanScreen(
                 onBackClicked = { navController.popBackStack() },
                 onOpenCamera = { navController.navigate("mock_camera") },
-                onAddLaporan = { _, _, _, _, _ ->
-                    // Laporan sudah tersimpan di Supabase; muat ulang feed.
-                    feedViewModel.refresh()
-                    navController.popBackStack()
+                onLaporanSaved = {
+                    Toast.makeText(
+                        context,
+                        "Laporan tersimpan di perangkat",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    if (navController.currentDestination?.route == "add_laporan") {
+                        navController.popBackStack()
+                    }
                 },
+                viewModel = viewModel<InputFormViewmodel> {
+                    InputFormViewmodel(pendingRepository)
+                }
             )
         }
 
@@ -116,6 +135,9 @@ fun AppNavigation() {
             LaporanPage(
                 currentRoute = "laporan",
                 onNavigate = { route -> navController.navigate(route) },
+                viewModel = viewModel<LaporanViewModel> {
+                    LaporanViewModel(pendingRepository)
+                }
             )
         }
 

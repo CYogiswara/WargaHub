@@ -1,5 +1,10 @@
 package org.umn.wargahub.data
 
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import java.util.UUID
+
 // Status sinkronisasi laporan pending ke server.
 // TODO: Saat Room diintegrasikan, simpan status ini sebagai kolom di Entity.
 enum class SyncStatus {
@@ -9,12 +14,12 @@ enum class SyncStatus {
     FAILED      // Upload gagal, akan dicoba ulang saat ada koneksi
 }
 
-// Model laporan yang belum tersinkronisasi ke server.
-//
-// TODO: Saat Room diintegrasikan, tambahkan anotasi berikut:
-//   @Entity(tableName = "pending_laporan")
-//   @PrimaryKey(autoGenerate = true) pada localId
+@Entity(
+    tableName = "pending_laporan",
+    indices = [Index(value = ["submissionId"], unique = true)]
+)
 data class PendingLaporan(
+    @PrimaryKey(autoGenerate = true)
     val localId: Int = 0,
     val title: String,
     val location: String = "",
@@ -26,5 +31,6 @@ data class PendingLaporan(
     val mediaType: String = "image",
     val createdAt: Long = System.currentTimeMillis(),
     val syncStatus: SyncStatus = SyncStatus.PENDING,
-    val lastError: String? = null
+    val lastError: String? = null,
+    val submissionId: String = UUID.randomUUID().toString()
 )
