@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "uts-map-umn"
+rootProject.name = "WargaHub"
 include(":app")

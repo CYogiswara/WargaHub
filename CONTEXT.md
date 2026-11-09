@@ -1,4 +1,4 @@
-# WargaHub — App Context
+# WargaHub — Konteks Proyek MAP
 
 > File ini merangkum seluruh konteks aplikasi Android **WargaHub** untuk digunakan sebagai referensi oleh AI agent.
 
@@ -10,8 +10,9 @@
 
 | Atribut | Detail |
 |---|---|
-| Package Name | `org.umn.uts_map_umn` |
-| Application ID | `org.umn.uts_map_umn` |
+| Proyek | MAP (UTS dan UAS) |
+| Package Name | `org.umn.wargahub` |
+| Application ID | `org.umn.wargahub` |
 | Min SDK | 27 (Android 8.1) |
 | Target SDK | 37 |
 | Bahasa | Kotlin |
@@ -46,7 +47,7 @@
 ## 3. Arsitektur & Struktur Paket
 
 ```
-org.umn.uts_map_umn/
+org.umn.wargahub/
 ├── MainActivity.kt              # Entry point, memanggil AppNavigation()
 ├── AppNavigation.kt             # NavHost + master state (laporanList, reporterList)
 │
@@ -73,7 +74,7 @@ org.umn.uts_map_umn/
 │
 └── ui/theme/
     ├── Color.kt                 # Definisi warna (Maroon palette)
-    ├── Theme.kt                 # UtsmapumnTheme (Light + Dark)
+    ├── Theme.kt                 # WargaHubTheme (Light + Dark)
     └── Type.kt                  # Typography
 ```
 
@@ -248,7 +249,7 @@ Plugin yang diinstall: Postgrest
 
 ## 9. Tema & Design System
 
-**Theme:** `UtsmapumnTheme` (mendukung Light & Dark mode)
+**Theme:** `WargaHubTheme` (mendukung Light & Dark mode)
 
 **Palet warna utama (Maroon):**
 

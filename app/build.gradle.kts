@@ -15,13 +15,13 @@ val localProps = Properties().apply {
 }
 
 android {
-    namespace = "org.umn.uts_map_umn"
+    namespace = "org.umn.wargahub"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "org.umn.uts_map_umn"
+        applicationId = "org.umn.wargahub"
         minSdk = 27
         targetSdk = 37
         versionCode = 1

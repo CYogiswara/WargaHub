@@ -1,6 +1,6 @@
 ================================================================================
   WARGAHUB — Aplikasi Pelaporan Warga Berbasis Komunitas
-  UTS IF570L Lab Mobile Application Programming
+  Proyek MAP (UTS dan UAS) - IF570L Lab Mobile Application Programming
   Universitas Multimedia Nusantara (UMN) — Program Studi Informatika
 ================================================================================
 
