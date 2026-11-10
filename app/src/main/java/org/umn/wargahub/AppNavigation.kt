@@ -184,6 +184,10 @@ fun AppNavigation() {
             LaporanPage(
                 currentRoute = "laporan",
                 onNavigate = { route -> navController.navigate(route) },
+                userLaporanList = feedViewModel.laporanList,
+                onLaporanClick = { idLaporan ->
+                    navController.navigate("detail/$idLaporan")
+                },
                 viewModel = laporanViewModel,
                 onSyncRequested = { submissionId ->
                     scheduleSync(submissionId, context.getString(R.string.report_sync_scheduled))

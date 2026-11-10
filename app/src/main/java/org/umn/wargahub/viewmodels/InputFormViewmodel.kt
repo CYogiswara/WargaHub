@@ -18,8 +18,12 @@ class InputFormViewmodel(
     // ── Form field states ──────────────────────────────────────
     var title by mutableStateOf("")
     var location by mutableStateOf("")
+    var latitude by mutableStateOf<Double?>(null)
+    var longitude by mutableStateOf<Double?>(null)
+    var roadName by mutableStateOf<String?>(null)
     var description by mutableStateOf("")
     var selectedTags by mutableStateOf(listOf("Traffic"))
+    var selectedImageUri by mutableStateOf<android.net.Uri?>(null)
 
     // ── Error states (null = tidak ada error) ─────────────────
     var titleError by mutableStateOf<String?>(null)
@@ -54,8 +58,11 @@ class InputFormViewmodel(
         val laporan = PendingLaporan(
             title = title.trim(),
             location = location.trim(),
+            latitude = latitude,
+            longitude = longitude,
             description = description.trim(),
-            tags = selectedTags.toList()
+            tags = selectedTags.toList(),
+            localMediaPath = selectedImageUri?.toString()
         )
 
         isLoading = true
