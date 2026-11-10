@@ -1,3 +1,29 @@
 <resources>
     <string name="app_name">WargaHub</string>
+    <string name="report_create_title">Buat Laporan</string>
+    <string name="report_save_action">Simpan Laporan</string>
+    <string name="report_publish_action">Publikasikan Laporan</string>
+    <string name="report_saving">Menyimpan…</string>
+    <string name="report_saved_scheduled">Tersimpan di HP. Cek status di Laporan Pending.</string>
+    <string name="report_sync_scheduled">Pengiriman dijadwalkan.</string>
+    <string name="report_schedule_failed">Tersimpan di HP. Coba lagi di Laporan Pending.</string>
+    <string name="report_schedule_recovery_failed">Jadwal kirim belum pulih. Coba lagi di Laporan Pending.</string>
+    <string name="pending_connection_checking">Memeriksa koneksi</string>
+    <string name="pending_connection_checking_description">Sedang memeriksa akses internet di HP ini.</string>
+    <string name="pending_connection_online">Terhubung ke internet</string>
+    <string name="pending_connection_online_description">Laporan yang sudah dijadwalkan akan dikirim otomatis.</string>
+    <string name="pending_connection_offline">Tidak terhubung ke internet</string>
+    <string name="pending_connection_offline_description">Laporan tetap tersimpan di HP. Pengiriman yang dijadwalkan menunggu koneksi.</string>
+    <string name="pending_empty_title">Tidak ada laporan dalam antrean</string>
+    <string name="pending_empty_description">Laporan yang menunggu pengiriman akan muncul di sini.</string>
+    <string name="pending_status_checking">Memeriksa jadwal…</string>
+    <string name="pending_status_sending">Mengirim…</string>
+    <string name="pending_status_retry_scheduled">Akan dicoba lagi otomatis</string>
+    <string name="pending_status_scheduled">Pengiriman dijadwalkan</string>
+    <string name="pending_status_sent">Terkirim</string>
+    <string name="pending_status_failed">Gagal dikirim</string>
+    <string name="pending_status_not_scheduled">Belum dijadwalkan</string>
+    <string name="pending_retry_action">Coba lagi</string>
+    <string name="feed_unavailable_title">Feed belum bisa dimuat</string>
+    <string name="feed_unavailable_description">Periksa koneksi dan coba lagi. Kamu tetap bisa membuat dan menyimpan laporan di HP.</string>
 </resources>

@@ -48,7 +48,7 @@ class InputFormViewmodel(
 
     // Validasi lalu kirim laporan ke Supabase. onSuccess dipanggil di main thread
     // setelah insert berhasil.
-    fun submit(onSuccess: () -> Unit) {
+    fun submit(onSuccess: (String) -> Unit) {
         if (isLoading || !validate()) return
 
         val laporan = PendingLaporan(
@@ -73,7 +73,7 @@ class InputFormViewmodel(
                 isLoading = false
             }
 
-            onSuccess()
+            onSuccess(laporan.submissionId)
         }
     }
 }

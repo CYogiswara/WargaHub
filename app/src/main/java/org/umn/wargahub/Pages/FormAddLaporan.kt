@@ -24,10 +24,14 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import org.umn.wargahub.R
+import org.umn.wargahub.util.ReportConnectionBanner
+import org.umn.wargahub.util.rememberInternetConnectionState
 import org.umn.wargahub.viewmodels.InputFormViewmodel
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -35,7 +39,7 @@ import org.umn.wargahub.viewmodels.InputFormViewmodel
 fun AddLaporanScreen(
     onBackClicked: () -> Unit,
     onOpenCamera: () -> Unit,
-    onLaporanSaved: () -> Unit,
+    onLaporanSaved: (String) -> Unit,
     viewModel: InputFormViewmodel
 ) {
     val focusManager = LocalFocusManager.current
@@ -48,7 +52,7 @@ fun AddLaporanScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Posting Laporan",
+                        text = stringResource(R.string.report_create_title),
                         style = MaterialTheme.typography.titleLarge
                     )
                 },
@@ -311,32 +315,41 @@ fun AddLaporanScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // ── Submit — diblokir sampai semua valid ──────────
+            val isOnline by rememberInternetConnectionState()
+            ReportConnectionBanner(isOnline = isOnline)
+            Spacer(modifier = Modifier.height(12.dp))
+
             Button(
                 onClick = { viewModel.submit(onSuccess = onLaporanSaved) },
                 enabled = !viewModel.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
+                    .heightIn(min = 50.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 shape = PillShape
             ) {
                 if (viewModel.isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                } else {
-                    Text(
-                        text = "Publish Community Alert",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
+                Text(
+                    text = stringResource(
+                        when {
+                            viewModel.isLoading -> R.string.report_saving
+                            isOnline == true -> R.string.report_publish_action
+                            else -> R.string.report_save_action
+                        }
+                    ),
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
 
             viewModel.submitError?.let { msg ->

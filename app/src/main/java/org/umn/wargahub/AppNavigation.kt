@@ -28,15 +28,63 @@ import org.umn.wargahub.data.PendingLaporanRepository
 import org.umn.wargahub.data.local.WargaHubDatabase
 import org.umn.wargahub.viewmodels.InputFormViewmodel
 import org.umn.wargahub.viewmodels.LaporanViewModel
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.work.await
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.umn.wargahub.sync.PendingReportSyncScheduler
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.first
+import org.umn.wargahub.data.SyncStatus
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+
+    fun scheduleSync(submissionId: String, successMessage: String) {
+        scope.launch {
+            val message = try {
+                PendingReportSyncScheduler.enqueue(context, submissionId).await()
+                successMessage
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                context.getString(R.string.report_schedule_failed)
+            }
+
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     val pendingRepository = remember(context) {
         val dao = WargaHubDatabase.getInstance(context).pendingLaporanDao()
         PendingLaporanRepository(dao)
     }
+
+    LaunchedEffect(pendingRepository) {
+        try {
+            val pendingReports = pendingRepository.observePending().first()
+
+            for (report in pendingReports) {
+                if (report.syncStatus == SyncStatus.PENDING) {
+                    PendingReportSyncScheduler
+                        .enqueue(context, report.submissionId)
+                        .await()
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Toast.makeText(
+                context,
+                R.string.report_schedule_recovery_failed,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     val navbarRoutes = setOf("homepage", "explore", "add_laporan", "laporan", "account")
     val navbarEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? = {
         if (initialState.destination.route in navbarRoutes && targetState.destination.route in navbarRoutes) {
@@ -65,7 +113,12 @@ fun AppNavigation() {
     }
 
     // Feed laporan dari Supabase (scope Activity, dipakai bersama antar screen)
-    val feedViewModel: FeedViewModel = viewModel()
+    val feedViewModel = viewModel<FeedViewModel> {
+        FeedViewModel(pendingRepository)
+    }
+    val laporanViewModel = viewModel<LaporanViewModel> {
+        LaporanViewModel(pendingRepository)
+    }
 
     NavHost(
         navController = navController,
@@ -102,12 +155,8 @@ fun AppNavigation() {
             AddLaporanScreen(
                 onBackClicked = { navController.popBackStack() },
                 onOpenCamera = { navController.navigate("mock_camera") },
-                onLaporanSaved = {
-                    Toast.makeText(
-                        context,
-                        "Laporan tersimpan di perangkat",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                onLaporanSaved = { submissionId ->
+                    scheduleSync(submissionId, context.getString(R.string.report_saved_scheduled))
                     if (navController.currentDestination?.route == "add_laporan") {
                         navController.popBackStack()
                     }
@@ -135,8 +184,9 @@ fun AppNavigation() {
             LaporanPage(
                 currentRoute = "laporan",
                 onNavigate = { route -> navController.navigate(route) },
-                viewModel = viewModel<LaporanViewModel> {
-                    LaporanViewModel(pendingRepository)
+                viewModel = laporanViewModel,
+                onSyncRequested = { submissionId ->
+                    scheduleSync(submissionId, context.getString(R.string.report_sync_scheduled))
                 }
             )
         }

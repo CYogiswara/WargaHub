@@ -23,6 +23,7 @@ val supabase: SupabaseClient by lazy {
 // Model data untuk laporan yang dikirim ke tabel `reports`.
 @Serializable
 data class ReportModel(
+    @SerialName("submission_id") val submissionId: String,
     @SerialName("user_id") val userId: String? = null,
     @SerialName("title") val title: String,
     @SerialName("description") val description: String,

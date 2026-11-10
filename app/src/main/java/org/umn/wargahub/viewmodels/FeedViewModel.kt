@@ -8,9 +8,15 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import org.umn.wargahub.data.LaporanItem
 import org.umn.wargahub.data.LaporanRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import org.umn.wargahub.data.PendingLaporanRepository
 
 // State feed laporan dari Supabase. Dipakai bersama oleh HomePage & LaporanDetailPage.
-class FeedViewModel : ViewModel() {
+class FeedViewModel(
+    private val pendingRepository: PendingLaporanRepository
+) : ViewModel() {
 
     var laporanList by mutableStateOf<List<LaporanItem>>(emptyList())
         private set
@@ -18,20 +24,39 @@ class FeedViewModel : ViewModel() {
         private set
     var error by mutableStateOf<String?>(null)
         private set
+    private var refreshRequested = false
 
     init {
-        refresh()
+        viewModelScope.launch {
+            pendingRepository.observeSyncedCount()
+                .distinctUntilChanged()
+                .catch { refresh() }
+                .collect { refresh() }
+        }
     }
 
     fun refresh() {
-        if (isLoading) return
+        if (isLoading) {
+            refreshRequested = true
+            return
+        }
+
         isLoading = true
-        error = null
+
         viewModelScope.launch {
             try {
-                laporanList = LaporanRepository.fetchLaporan()
-            } catch (e: Exception) {
-                error = "Gagal memuat laporan: ${e.message}"
+                do {
+                    refreshRequested = false
+                    error = null
+
+                    try {
+                        laporanList = LaporanRepository.fetchLaporan()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        error = "Gagal memuat laporan: ${e.message}"
+                    }
+                } while (refreshRequested)
             } finally {
                 isLoading = false
             }

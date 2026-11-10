@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
 import org.umn.wargahub.ui.theme.Shapes
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,13 +33,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.umn.wargahub.R
 import org.umn.wargahub.data.LaporanItem
 import org.umn.wargahub.data.Reporter
 import org.umn.wargahub.util.LaporanCard
 import org.umn.wargahub.util.CustomBottomNavigationBar
+import org.umn.wargahub.util.ReportFlowNotice
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +69,19 @@ fun HomePage(
             laporanList.filter { item ->
                 item.tags.any { tag -> tag.equals(selectedTag, ignoreCase = true) }
             }
+        }
+    }
+
+    val listState = rememberLazyListState()
+    val newestReportId = filteredList.firstOrNull()?.idLaporan
+    var lastTopReportId by rememberSaveable(selectedTag) {
+        mutableStateOf<Int?>(null)
+    }
+
+    LaunchedEffect(selectedTag, newestReportId) {
+        if (newestReportId != null && newestReportId != lastTopReportId) {
+            listState.requestScrollToItem(0)
+            lastTopReportId = newestReportId
         }
     }
 
@@ -133,10 +154,10 @@ fun HomePage(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Text(
-                                text = errorMessage,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
+                            ReportFlowNotice(
+                                icon = Icons.Outlined.CloudOff,
+                                title = stringResource(R.string.feed_unavailable_title),
+                                description = stringResource(R.string.feed_unavailable_description)
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             OutlinedButton(onClick = onRefresh) { Text("Coba lagi") }
@@ -164,6 +185,7 @@ fun HomePage(
 
                     else -> {
                         LazyColumn(
+                            state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 16.dp),

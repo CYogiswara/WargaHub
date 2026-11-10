@@ -3,10 +3,6 @@ package org.umn.wargahub.Pages
 import org.umn.wargahub.util.ReportTag
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +26,7 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,14 +47,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import org.umn.wargahub.R
+import org.umn.wargahub.ui.theme.ReportStatusTone
+import org.umn.wargahub.ui.theme.reportStatusColors
 import org.umn.wargahub.data.PendingLaporan
 import org.umn.wargahub.util.CustomBottomNavigationBar
+import org.umn.wargahub.util.ReportConnectionBanner
+import org.umn.wargahub.util.rememberInternetConnectionState
 import org.umn.wargahub.viewmodels.LaporanViewModel
 import java.util.concurrent.TimeUnit
+import androidx.compose.material3.TextButton
+import org.umn.wargahub.data.SyncStatus
+import androidx.compose.ui.platform.LocalContext
+import androidx.work.WorkInfo
+import org.umn.wargahub.sync.PendingReportSyncScheduler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,9 +73,11 @@ fun LaporanPage(
     currentRoute: String = "laporan",
     onNavigate: (String) -> Unit,
     onEditReport: ((PendingLaporan) -> Unit)? = null,
-    viewModel: LaporanViewModel
+    viewModel: LaporanViewModel,
+    onSyncRequested: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val isOnline by rememberInternetConnectionState()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
     val tabs = listOf("Laporan Pending", "Laporan Kamu")
@@ -90,19 +100,19 @@ fun LaporanPage(
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        // Badge jumlah laporan pending
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .background(MaterialTheme.colorScheme.error, shape = CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = pendingCount.toString(),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onError,
-                                fontWeight = FontWeight.Bold,
-                            )
+                        if (selectedTabIndex == 0 && pendingCount > 0) {
+                            Surface(
+                                shape = MaterialTheme.shapes.extraLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ) {
+                                Text(
+                                    text = pendingCount.toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                 },
@@ -168,6 +178,10 @@ fun LaporanPage(
             // ── Content Tab ──────────────────────────────────
             when (selectedTabIndex) {
                 0 -> {
+                    ReportConnectionBanner(
+                        isOnline = isOnline,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    )
                     val error = uiState.errorMessage
                     if (error != null) {
                         Text(
@@ -178,7 +192,8 @@ fun LaporanPage(
                     } else {
                         LaporanPendingTab(
                             pendingList = uiState.pendingList,
-                            isOffline = false
+                            isOffline = isOnline == false,
+                            onSync = { laporan -> onSyncRequested(laporan.submissionId) }
                         )
                     }
                 }
@@ -197,19 +212,16 @@ fun LaporanPage(
 @Composable
 fun LaporanPendingTab(
     pendingList: List<PendingLaporan>,
-    isOffline: Boolean
+    isOffline: Boolean,
+    onSync: (PendingLaporan) -> Unit
 ) {
+    val context = LocalContext.current.applicationContext
     Column(modifier = Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = isOffline,
-            enter = fadeIn() + slideInVertically(),
-            exit = fadeOut()
-        ) {
-            OfflineBanner()
-        }
-
         if (pendingList.isEmpty()) {
-            PendingEmptyState()
+            PendingEmptyState(
+                title = stringResource(R.string.pending_empty_title),
+                description = stringResource(R.string.pending_empty_description)
+            )
         } else {
             LazyColumn(
                 modifier = Modifier
@@ -218,11 +230,49 @@ fun LaporanPendingTab(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(pendingList, key = { it.localId }) { laporan ->
+
+                    val workInfos by remember(context, laporan.submissionId) {
+                        PendingReportSyncScheduler.observeWork(context, laporan.submissionId)
+                    }.collectAsState(initial = null)
+
+                    val activeWork = workInfos?.firstOrNull { !it.state.isFinished }
+
+                    val hasSucceeded = workInfos?.any {
+                        it.state == WorkInfo.State.SUCCEEDED
+                    } == true
+
+                    val canRetry = workInfos != null && activeWork == null && !hasSucceeded
+
+                    val showStatusLabel = !isOffline || activeWork == null ||
+                        activeWork.state == WorkInfo.State.RUNNING
+
+                    val statusLabel = when {
+                        workInfos == null -> R.string.pending_status_checking
+                        activeWork?.state == WorkInfo.State.RUNNING -> R.string.pending_status_sending
+                        activeWork != null && activeWork.runAttemptCount > 0 ->
+                            R.string.pending_status_retry_scheduled
+                        activeWork != null -> R.string.pending_status_scheduled
+                        hasSucceeded -> R.string.pending_status_sent
+                        laporan.syncStatus == SyncStatus.FAILED ||
+                            workInfos?.any { it.state == WorkInfo.State.FAILED } == true ->
+                            R.string.pending_status_failed
+                        else -> R.string.pending_status_not_scheduled
+                    }
+
                     LaporanCardItem(
                         laporan = laporan,
-                        showEditAction = false
+                        footer = if (showStatusLabel) {
+                            {
+                                PendingDeliveryFooter(
+                                    statusLabel = statusLabel,
+                                    errorMessage = laporan.lastError.takeIf { canRetry },
+                                    onRetry = if (canRetry) ({ onSync(laporan) }) else null
+                                )
+                            }
+                        } else null
                     )
                 }
+
                 item { Spacer(modifier = Modifier.height(16.dp)) }
             }
         }
@@ -259,31 +309,46 @@ fun LaporanKamuTab(
 }
 
 // ─────────────────────────────────────────────────────────────
-// Offline Banner
+// Report delivery status
 // ─────────────────────────────────────────────────────────────
 @Composable
-fun OfflineBanner() {
+private fun PendingDeliveryFooter(
+    statusLabel: Int,
+    errorMessage: String?,
+    onRetry: (() -> Unit)?
+) {
+    val tone = when (statusLabel) {
+        R.string.pending_status_sending,
+        R.string.pending_status_retry_scheduled,
+        R.string.pending_status_scheduled -> ReportStatusTone.Progress
+        R.string.pending_status_sent -> ReportStatusTone.Success
+        R.string.pending_status_failed,
+        R.string.pending_status_not_scheduled -> ReportStatusTone.Error
+        else -> ReportStatusTone.Neutral
+    }
+    val colors = reportStatusColors(tone)
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.container,
+        contentColor = colors.content
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
+        Text(
+            text = stringResource(statusLabel),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+        )
+    }
+    if (onRetry != null) {
+        if (errorMessage != null) {
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Menunggu koneksi...",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "Laporan anda akan otomatis dikirim saat terhubung internet.",
+                text = errorMessage,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        TextButton(onClick = onRetry) {
+            Text(stringResource(R.string.pending_retry_action))
         }
     }
 }
@@ -296,7 +361,8 @@ fun OfflineBanner() {
 fun LaporanCardItem(
     laporan: PendingLaporan,
     showEditAction: Boolean = false,
-    onEditClick: (() -> Unit)? = null
+    onEditClick: (() -> Unit)? = null,
+    footer: @Composable (() -> Unit)? = null
 ) {
     val isWarning = laporan.title.contains("macet", ignoreCase = true) ||
             laporan.title.contains("perbaikan", ignoreCase = true) ||
@@ -381,6 +447,13 @@ fun LaporanCardItem(
                     }
                 }
 
+                if (footer != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    footer()
+                }
+
                 // Tombol edit laporan (hanya di tab Laporan Kamu)
                 if (showEditAction) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -400,21 +473,31 @@ fun LaporanCardItem(
 // Empty State Component
 // ─────────────────────────────────────────────────────────────
 @Composable
-fun PendingEmptyState() {
+fun PendingEmptyState(title: String = "Tidak Ada Laporan", description: String? = null) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(horizontal = 32.dp)
         ) {
             Text(
-                text = "Tidak Ada Laporan",
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

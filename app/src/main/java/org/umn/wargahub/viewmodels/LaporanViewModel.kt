@@ -27,11 +27,18 @@ class LaporanViewModel(
             repository.observePending()
                 .catch {
                     _uiState.update { state ->
-                        state.copy(errorMessage = "Gagal membaca laporan dari perangkat.")
+                        state.copy(
+                            errorMessage = "Gagal membaca laporan dari perangkat."
+                        )
                     }
                 }
                 .collect { laporan ->
-                    _uiState.value = LaporanUiState(pendingList = laporan)
+                    _uiState.update { state ->
+                        state.copy(
+                            pendingList = laporan,
+                            errorMessage = null
+                        )
+                    }
                 }
         }
     }

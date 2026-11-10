@@ -9,6 +9,7 @@ import org.umn.wargahub.configs.supabase
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import org.umn.wargahub.configs.ReportModel
 
 // Satu baris dari tabel `reports` saat dibaca (termasuk kolom yang diisi server).
 @Serializable
@@ -62,4 +63,21 @@ object LaporanRepository {
             .select { order("created_at", Order.DESCENDING) }
             .decodeList<ReportRow>()
             .map { it.toLaporanItem() }
+
+    suspend fun sendPendingReport(laporan: PendingLaporan) {
+        val payload = ReportModel(
+            submissionId = laporan.submissionId,
+            title = laporan.title,
+            description = laporan.description,
+            locationName = laporan.location,
+            latitude = laporan.latitude,
+            longitude = laporan.longitude,
+            tags = laporan.tags
+        )
+
+        supabase.from(REPORTS_TABLE).upsert(payload) {
+            onConflict = "submission_id"
+            ignoreDuplicates = true
+        }
+    }
 }

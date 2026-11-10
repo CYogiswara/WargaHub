@@ -30,4 +30,14 @@ interface PendingLaporanDao {
         status: SyncStatus,
         lastError: String?
     ): Int
+
+    @Query("""
+        SELECT * FROM pending_laporan
+        WHERE submissionId = :submissionId
+        AND syncStatus != 'SYNCED'
+    """)
+    suspend fun findPendingBySubmissionId(submissionId: String): PendingLaporan?
+
+    @Query("SELECT COUNT(*) FROM pending_laporan WHERE syncStatus = 'SYNCED'")
+    fun observeSyncedCount(): Flow<Int>
 }
