@@ -20,5 +20,6 @@ data class LaporanItem(
     val isActive: Boolean,
     val likes: Int,
     val timestamp: String,
-    val reporter: Reporter
+    val reporter: Reporter,
+    val userId: String? = null
 )

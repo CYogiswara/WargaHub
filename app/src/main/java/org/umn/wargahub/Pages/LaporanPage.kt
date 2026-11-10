@@ -36,6 +36,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -55,17 +56,18 @@ import androidx.compose.ui.unit.dp
 import org.umn.wargahub.R
 import org.umn.wargahub.ui.theme.ReportStatusTone
 import org.umn.wargahub.ui.theme.reportStatusColors
+import org.umn.wargahub.data.LaporanItem
 import org.umn.wargahub.data.PendingLaporan
-import org.umn.wargahub.util.CustomBottomNavigationBar
-import org.umn.wargahub.util.ReportConnectionBanner
-import org.umn.wargahub.util.rememberInternetConnectionState
-import org.umn.wargahub.viewmodels.LaporanViewModel
-import java.util.concurrent.TimeUnit
-import androidx.compose.material3.TextButton
 import org.umn.wargahub.data.SyncStatus
+import org.umn.wargahub.util.CustomBottomNavigationBar
+import org.umn.wargahub.util.LaporanCard
+import org.umn.wargahub.util.ReportConnectionBanner
 import androidx.compose.ui.platform.LocalContext
 import androidx.work.WorkInfo
 import org.umn.wargahub.sync.PendingReportSyncScheduler
+import org.umn.wargahub.util.rememberInternetConnectionState
+import org.umn.wargahub.viewmodels.LaporanViewModel
+import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +75,9 @@ fun LaporanPage(
     currentRoute: String = "laporan",
     onNavigate: (String) -> Unit,
     onEditReport: ((PendingLaporan) -> Unit)? = null,
+    onLaporanClick: (Int) -> Unit = {},
+    userLaporanList: List<LaporanItem> = emptyList(),
+    currentUserId: String? = null,
     viewModel: LaporanViewModel,
     onSyncRequested: (String) -> Unit
 ) {
@@ -198,8 +203,9 @@ fun LaporanPage(
                     }
                 }
                 1 -> LaporanKamuTab(
-                    laporanList = uiState.pendingList,
-                    onEditClick = { laporan -> onEditReport?.invoke(laporan) }
+                    userLaporanList = userLaporanList,
+                    currentUserId = currentUserId,
+                    onLaporanClick = onLaporanClick
                 )
             }
         }
@@ -284,11 +290,23 @@ fun LaporanPendingTab(
 // ─────────────────────────────────────────────────────────────
 @Composable
 fun LaporanKamuTab(
-    laporanList: List<PendingLaporan>,
-    onEditClick: (PendingLaporan) -> Unit
+    userLaporanList: List<LaporanItem>,
+    currentUserId: String? = null,
+    onLaporanClick: (Int) -> Unit = {}
 ) {
-    if (laporanList.isEmpty()) {
-        PendingEmptyState()
+    val myReports = remember(userLaporanList, currentUserId) {
+        if (currentUserId.isNullOrBlank()) {
+            userLaporanList
+        } else {
+            userLaporanList.filter { it.userId == currentUserId }
+        }
+    }
+
+    if (myReports.isEmpty()) {
+        PendingEmptyState(
+            title = "Belum Ada Laporan",
+            description = "Laporan yang Anda publikasikan akan muncul di sini."
+        )
     } else {
         LazyColumn(
             modifier = Modifier
@@ -296,11 +314,10 @@ fun LaporanKamuTab(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(laporanList, key = { it.localId }) { laporan ->
-                LaporanCardItem(
+            items(myReports, key = { it.idLaporan }) { laporan ->
+                LaporanCard(
                     laporan = laporan,
-                    showEditAction = true,
-                    onEditClick = { onEditClick(laporan) }
+                    onClick = { onLaporanClick(laporan.idLaporan) }
                 )
             }
             item { Spacer(modifier = Modifier.height(16.dp)) }
