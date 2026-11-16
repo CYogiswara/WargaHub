@@ -10,6 +10,11 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.umn.wargahub.configs.ReportModel
+import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.umn.wargahub.configs.REPORT_MEDIA_BUCKET
+import java.io.File
 
 // Satu baris dari tabel `reports` saat dibaca (termasuk kolom yang diisi server).
 @Serializable
@@ -66,6 +71,10 @@ object LaporanRepository {
             .map { it.toLaporanItem() }
 
     suspend fun sendPendingReport(laporan: PendingLaporan) {
+        val mediaUrl = laporan.localMediaPath?.let {
+            uploadMedia(laporan.submissionId, it)
+        }
+
         val payload = ReportModel(
             submissionId = laporan.submissionId,
             title = laporan.title,
@@ -73,12 +82,25 @@ object LaporanRepository {
             locationName = laporan.location,
             latitude = laporan.latitude,
             longitude = laporan.longitude,
-            tags = laporan.tags
+            tags = laporan.tags,
+            mediaUrl = mediaUrl,
+            mediaType = laporan.mediaType
         )
 
         supabase.from(REPORTS_TABLE).upsert(payload) {
             onConflict = "submission_id"
             ignoreDuplicates = true
         }
+    }
+    private suspend fun uploadMedia(submissionId: String, path: String): String?{
+        val  file = File(path)
+        if(!file.exists()) return null
+
+        val objectPath = "$submissionId.${file.extension.ifBlank {"jpg"}}"
+        val bucket = supabase.storage.from(REPORT_MEDIA_BUCKET)
+        val bytes = withContext(Dispatchers.IO) {file.readBytes()}
+
+        bucket.upload(objectPath, bytes) {upsert = true}
+        return bucket.publicUrl(objectPath)
     }
 }

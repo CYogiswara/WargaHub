@@ -24,7 +24,7 @@ import org.umn.wargahub.util.ReportTagFilter
 import org.umn.wargahub.util.UploadMediaBox
 import org.umn.wargahub.util.rememberInternetConnectionState
 import org.umn.wargahub.viewmodels.InputFormViewmodel
-
+import androidx.compose.ui.platform.LocalContext
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddLaporanScreen(
@@ -34,6 +34,7 @@ fun AddLaporanScreen(
     viewModel: InputFormViewmodel
 ) {
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
     val availableTags = listOf("Trend", "Lost Items", "Traffic", "Accident", "Crime", "Weather", "Event")
 
     Scaffold(
@@ -218,7 +219,7 @@ fun AddLaporanScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Button(
-                onClick = { viewModel.submit(onSuccess = onLaporanSaved) },
+                onClick = { viewModel.submit(context,onSuccess = onLaporanSaved) },
                 enabled = !viewModel.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()

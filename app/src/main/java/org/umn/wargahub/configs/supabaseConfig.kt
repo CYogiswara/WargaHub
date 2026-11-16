@@ -6,17 +6,20 @@ import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.umn.wargahub.BuildConfig
+import io.github.jan.supabase.storage.Storage
 
 // Nama tabel laporan di Supabase.
 const val REPORTS_TABLE = "reports"
 
 // Supabase client (singleton). URL & key diambil dari local.properties via BuildConfig.
+const val REPORT_MEDIA_BUCKET = "report-media"
 val supabase: SupabaseClient by lazy {
     createSupabaseClient(
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseKey = BuildConfig.SUPABASE_KEY,
     ) {
         install(Postgrest)
+        install(Storage)
     }
 }
 
