@@ -31,6 +31,7 @@ class PendingLaporanRepository(
         )
 
         check(updatedRows == 1) { "Status laporan lokal gagal diperbarui." }
+        if (status == SyncStatus.SYNCED) LocalMediaStore.delete(laporan.localMediaPath)
         return status == SyncStatus.SYNCED
     }
 
