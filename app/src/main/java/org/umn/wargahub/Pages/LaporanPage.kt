@@ -139,7 +139,7 @@ fun LaporanPage(
                 .padding(padding)
         ) {
             // ── Tab Row ──────────────────────────────────────
-            TabRow(
+             TabRow(
                 selectedTabIndex = selectedTabIndex,
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary,

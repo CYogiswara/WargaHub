@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -41,51 +40,51 @@ fun LaporanCard(
             containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             if (laporan.imgUrl.isNotEmpty()) {
                 AsyncImage(
                     model = laporan.imgUrl,
                     contentDescription = laporan.title,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(MaterialTheme.shapes.small),
+                        .height(180.dp),
                     contentScale = ContentScale.Crop,
                 )
-                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            Text(
-                text = laporan.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = laporan.location,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.secondary,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (laporan.description.isNotEmpty()) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = laporan.description,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = laporan.title,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
 
-            if (laporan.tags.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    laporan.tags.forEach { tag -> ReportTag(tag, label = "#$tag") }
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = laporan.location,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (laporan.description.isNotEmpty()) {
+                    Text(
+                        text = laporan.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                if (laporan.tags.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        laporan.tags.forEach { tag -> ReportTag(tag, label = "#$tag") }
+                    }
                 }
             }
         }

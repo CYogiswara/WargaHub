@@ -46,10 +46,16 @@ fun CustomBottomNavigationBar(
     onNavigate: (String) -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 8.dp,
+                ambientColor = MaterialTheme.colorScheme.onSurface,
+                spotColor = MaterialTheme.colorScheme.onSurface
+            ),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
-        shadowElevation = 2.dp
+        shadowElevation = 8.dp
     ) {
         Row(
             modifier = Modifier

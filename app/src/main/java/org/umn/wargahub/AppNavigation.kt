@@ -37,8 +37,13 @@ import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.first
 import org.umn.wargahub.data.SyncStatus
 
+import org.umn.wargahub.ui.theme.AppThemeMode
+
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    currentThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    onThemeModeChange: (AppThemeMode) -> Unit = {}
+) {
     val navController = rememberNavController()
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
@@ -138,6 +143,9 @@ fun AppNavigation() {
                 errorMessage = feedViewModel.error,
                 onRefresh = { feedViewModel.refresh() },
                 currentRoute = "homepage",
+                currentThemeMode = currentThemeMode,
+                onThemeModeChange = onThemeModeChange,
+                username = reporterList.firstOrNull()?.displayName ?: "User",
                 onNavigate = { route -> navController.navigate(route) },
                 onLaporanClick = { idLaporan ->
                     navController.navigate("detail/$idLaporan")

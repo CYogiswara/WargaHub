@@ -8,7 +8,15 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+
+enum class AppThemeMode {
+    LIGHT, DARK, SYSTEM
+}
+
+val LocalThemeMode = compositionLocalOf { AppThemeMode.SYSTEM }
+val LocalOnThemeModeChange = compositionLocalOf<(AppThemeMode) -> Unit> { {} }
 
 private val DarkColorScheme = darkColorScheme(
     primary = BrandPrimaryDark,
@@ -88,11 +96,16 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun WargaHubTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Set dynamicColor default to false so the app uses the custom Signal Red theme defined in Theme.kt
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val darkTheme = when (themeMode) {
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK -> true
+        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
