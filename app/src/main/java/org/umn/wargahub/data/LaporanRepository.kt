@@ -59,7 +59,10 @@ fun ReportRow.toLaporanItem(): LaporanItem = LaporanItem(
     likes = 0,
     timestamp = formatTimestamp(createdAt),
     reporter = anonymousReporter,
-    userId = userId
+    userId = userId,
+    latitude = latitude,
+    longitude = longitude,
+    createdAt = createdAt
 )
 
 object LaporanRepository {

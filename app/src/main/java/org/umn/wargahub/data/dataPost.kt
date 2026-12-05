@@ -21,5 +21,8 @@ data class LaporanItem(
     val likes: Int,
     val timestamp: String,
     val reporter: Reporter,
-    val userId: String? = null
+    val userId: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val createdAt: String? = null
 )

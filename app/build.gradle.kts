@@ -56,7 +56,6 @@ ksp {
 }
 
 dependencies {
-    implementation(libs.supabase.storage)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation.layout)
@@ -67,8 +66,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation(platform(libs.supabase.bom))
-    implementation(libs.supabase.postgrest)
     implementation(libs.ktor.client.android)
     implementation(libs.androidx.navigation.compose)
 
@@ -84,4 +81,9 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.maplibre.android)
+
+    implementation(libs.supabase.storage)
+    implementation(platform(libs.supabase.bom))
+    implementation(libs.supabase.postgrest)
 }

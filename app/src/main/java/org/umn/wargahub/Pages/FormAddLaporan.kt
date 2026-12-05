@@ -29,9 +29,9 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 fun AddLaporanScreen(
     onBackClicked: () -> Unit,
-    onOpenCamera: () -> Unit = {},
     onLaporanSaved: (String) -> Unit,
-    viewModel: InputFormViewmodel
+    viewModel: InputFormViewmodel,
+    onPickLocation: () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
     val context = LocalContext.current
@@ -134,12 +134,14 @@ fun AddLaporanScreen(
             IncidentLocationSelector(
                 locationValue = viewModel.location,
                 errorMessage = viewModel.locationError,
+                onPickLocation = onPickLocation,
                 onLocationChanged = { locationStr, lat, lng, roadName ->
-                    viewModel.location = locationStr
-                    viewModel.latitude = lat
-                    viewModel.longitude = lng
-                    viewModel.roadName = roadName
-                    if (viewModel.locationError != null) viewModel.locationError = null
+                    viewModel.updateIncidentLocation(
+                        name = locationStr,
+                        lat = lat,
+                        lng = lng,
+                        road = roadName
+                    )
                 }
             )
 

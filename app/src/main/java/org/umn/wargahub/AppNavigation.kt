@@ -36,8 +36,11 @@ import org.umn.wargahub.sync.PendingReportSyncScheduler
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.first
 import org.umn.wargahub.data.SyncStatus
-
 import org.umn.wargahub.ui.theme.AppThemeMode
+import org.umn.wargahub.Pages.ReportMapPage
+import org.umn.wargahub.Pages.ReportsMapPage
+import org.umn.wargahub.Pages.ReportLocationUnavailablePage
+import org.umn.wargahub.Pages.LocationPickerPage
 
 @Composable
 fun AppNavigation(
@@ -162,7 +165,6 @@ fun AppNavigation(
         ) {
             AddLaporanScreen(
                 onBackClicked = { navController.popBackStack() },
-                onOpenCamera = { navController.navigate("mock_camera") },
                 onLaporanSaved = { submissionId ->
                     scheduleSync(submissionId, context.getString(R.string.report_saved_scheduled))
                     if (navController.currentDestination?.route == "add_laporan") {
@@ -171,7 +173,10 @@ fun AppNavigation(
                 },
                 viewModel = viewModel<InputFormViewmodel> {
                     InputFormViewmodel(pendingRepository)
-                }
+                },
+                onPickLocation = {
+                    navController.navigate("pick_report_location")
+                },
             )
         }
 
@@ -242,11 +247,86 @@ fun AppNavigation(
                 LaporanDetailPage(
                     laporan = laporan,
                     onBackClick = { navController.popBackStack() },
-                    onViewOnMapClick = { location ->
-                        // Intent Map / Navigasi ke Map
+                    onViewOnMapClick = {
+                        navController.navigate("report_map/${laporan.idLaporan}")
                     },
                 )
             }
+        }
+
+        composable(
+            route = "report_map/{idLaporan}",
+            arguments = listOf(
+                navArgument("idLaporan") {
+                    type = NavType.IntType
+                }
+            )
+        ) { backStackEntry ->
+            val idLaporan = backStackEntry.arguments?.getInt("idLaporan")
+            val laporan = idLaporan?.let { feedViewModel.findById(it) }
+
+            val latitude = laporan?.latitude
+            val longitude = laporan?.longitude
+
+            if (
+                laporan != null &&
+                latitude != null &&
+                longitude != null &&
+                latitude.isFinite() &&
+                longitude.isFinite() &&
+                latitude in -90.0..90.0 &&
+                longitude in -180.0..180.0
+            ) {
+                ReportMapPage(
+                    latitude = latitude,
+                    longitude = longitude,
+                    title = laporan.title,
+                    locationName = laporan.location,
+                    tags = laporan.tags,
+                    timestamp = laporan.createdAt ?: laporan.timestamp,
+                    onBackClick = { navController.popBackStack() }
+                )
+            } else {
+                ReportLocationUnavailablePage(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+        }
+
+        composable("reports_map") {
+            ReportsMapPage(
+                reports = feedViewModel.laporanList,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable("pick_report_location") { backStackEntry ->
+            val formEntry = remember(backStackEntry) {
+                navController.getBackStackEntry("add_laporan")
+            }
+
+            val formViewModel = viewModel<InputFormViewmodel>(
+                viewModelStoreOwner = formEntry
+            ) {
+                InputFormViewmodel(pendingRepository)
+            }
+
+            LocationPickerPage(
+                initialLatitude = formViewModel.latitude,
+                initialLongitude = formViewModel.longitude,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onConfirm = { name, latitude, longitude ->
+                    formViewModel.updateIncidentLocation(
+                        name = name,
+                        lat = latitude,
+                        lng = longitude
+                    )
+
+                    navController.popBackStack()
+                }
+            )
         }
     }
 }

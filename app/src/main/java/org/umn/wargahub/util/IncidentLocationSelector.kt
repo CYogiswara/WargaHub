@@ -1,264 +1,276 @@
 package org.umn.wargahub.util
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.os.Build
-import android.os.Bundle
-import android.os.Handler
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import java.util.Locale
-
-
-//TODO: nanti tambahin opsi biar bisa lgsg tambahin di interactive map (kalo memungkinkan)
-fun fetchRoadName(context: Context, latitude: Double, longitude: Double): String? {
-    return try {
-        val geocoder = Geocoder(context, Locale.getDefault())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val addresses = geocoder.getFromLocation(latitude, longitude, 1)
-            if (!addresses.isNullOrEmpty()) {
-                val address = addresses[0]
-                address.thoroughfare ?: address.subThoroughfare ?: address.subLocality ?: address.getAddressLine(0)
-            } else null
-        } else {
-            @Suppress("DEPRECATION")
-            val addresses = geocoder.getFromLocation(latitude, longitude, 1)
-            if (!addresses.isNullOrEmpty()) {
-                val address = addresses[0]
-                address.thoroughfare ?: address.subThoroughfare ?: address.subLocality ?: address.getAddressLine(0)
-            } else null
-        }
-    } catch (e: Exception) {
-        null
-    }
-}
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import org.umn.wargahub.data.ReportLocationResolver
+import kotlin.coroutines.resume
+import android.os.SystemClock
+import kotlin.coroutines.resumeWithException
 
 @Composable
 fun IncidentLocationSelector(
     locationValue: String,
-    onLocationChanged: (locationString: String, lat: Double?, lng: Double?, roadName: String?) -> Unit,
+    onLocationChanged: (
+        locationString: String,
+        lat: Double?,
+        lng: Double?,
+        roadName: String?
+    ) -> Unit,
     errorMessage: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPickLocation: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val currentOnLocationChanged by rememberUpdatedState(onLocationChanged)
+
     var isLocating by remember { mutableStateOf(false) }
-    var locationPermissionError by remember { mutableStateOf<String?>(null) }
-    var detectedRoadName by remember { mutableStateOf<String?>(null) }
-
-    fun processLocation(loc: Location) {
-        val lat = loc.latitude
-        val lng = loc.longitude
-        val formattedCoords = String.format(Locale.US, "%.6f, %.6f", lat, lng)
-        val road = fetchRoadName(context, lat, lng)
-
-        detectedRoadName = road
-        onLocationChanged(formattedCoords, lat, lng, road)
-        isLocating = false
-    }
+    var locationError by remember { mutableStateOf<String?>(null) }
 
     fun fetchCurrentLocation() {
-        val hasFinePermission = ContextCompat.checkSelfPermission(
+        if (isLocating) return
+
+        val hasPermission = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-        if (!hasFinePermission) {
-            locationPermissionError = "wargaHub needs your precise device location permission"
+        if (!hasPermission) {
+            locationError = "Izinkan lokasi presisi untuk mengambil lokasi HP."
             return
         }
 
-        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-        if (locationManager == null) {
-            locationPermissionError = "Location service is unavailable on this device"
+        val manager = context.getSystemService(
+            Context.LOCATION_SERVICE
+        ) as? LocationManager
+
+        if (manager == null) {
+            locationError = "Layanan lokasi tidak tersedia."
             return
         }
 
-        val isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-        val isNetworkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        val providers = listOf(
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER
+        ).filter { manager.isProviderEnabled(it) }
 
-        if (!isGpsEnabled && !isNetworkEnabled) {
-            locationPermissionError = "Please turn on GPS / Location Services on your device"
+        if (providers.isEmpty()) {
+            locationError = "Aktifkan layanan lokasi HP terlebih dahulu."
             return
         }
 
         isLocating = true
-        locationPermissionError = null
+        locationError = null
 
-        // Try last known location first if available and recent
-        var lastKnown: Location? = null
-        if (isGpsEnabled) {
-            lastKnown = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-        }
-        if (lastKnown == null && isNetworkEnabled) {
-            lastKnown = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-        }
-
-        if (lastKnown != null && (System.currentTimeMillis() - lastKnown.time) < 60_000) {
-            processLocation(lastKnown)
-            return
-        }
-
-        // Request single location update via LocationManager
-        val provider = if (isGpsEnabled) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
-
-        val listener = object : LocationListener {
-            override fun onLocationChanged(location: Location) {
-                locationManager.removeUpdates(this)
-                processLocation(location)
-            }
-            @Deprecated("Deprecated in Java")
-            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-            override fun onProviderEnabled(provider: String) {}
-            override fun onProviderDisabled(provider: String) {}
-        }
-
-        try {
-            locationManager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
-
-            // Timeout safety (10 seconds)
-            Handler(Looper.getMainLooper()).postDelayed({
-                try {
-                    locationManager.removeUpdates(listener)
-                } catch (_: Exception) {}
-                if (isLocating) {
-                    if (lastKnown != null) {
-                        processLocation(lastKnown)
-                    } else {
-                        locationPermissionError = "Unable to fetch current GPS fix. Please try again."
-                        isLocating = false
-                    }
+        scope.launch {
+            try {
+                val location = withTimeoutOrNull(12_000L) {
+                    awaitDeviceLocation(manager, providers)
                 }
-            }, 10_000L)
-        } catch (e: SecurityException) {
-            locationPermissionError = "wargaHub needs your precise device location permission"
-            isLocating = false
-        } catch (e: Exception) {
-            locationPermissionError = "Failed to obtain GPS location"
-            isLocating = false
+
+                if (location == null) {
+                    locationError = "Lokasi belum ditemukan. Coba lagi."
+                    return@launch
+                }
+
+                val name = ReportLocationResolver.resolve(
+                    context = context.applicationContext,
+                    latitude = location.latitude,
+                    longitude = location.longitude
+                )
+
+                currentOnLocationChanged(
+                    name?.takeIf { it.isNotBlank() } ?: "Lokasi perangkat",
+                    location.latitude,
+                    location.longitude,
+                    name
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SecurityException) {
+                locationError = "Izin lokasi berubah. Izinkan lalu coba lagi."
+            } catch (_: Exception) {
+                locationError = "Gagal mengambil lokasi. Coba lagi."
+            } finally {
+                isLocating = false
+            }
         }
     }
 
-    // Permission launcher for Precise Location ONLY (ACCESS_FINE_LOCATION)
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            locationPermissionError = null
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
             fetchCurrentLocation()
         } else {
-            locationPermissionError = "wargaHub needs your precise device location permission"
+            locationError = "Izinkan lokasi presisi untuk mengambil lokasi HP."
         }
     }
 
-    fun onLocationButtonClicked() {
-        val hasFinePermission = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        OutlinedTextField(
+            value = locationValue,
+            onValueChange = {},
+            readOnly = true,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                Text(
+                    when {
+                        isLocating -> "Mencari lokasi…"
+                        else -> "Pilih lokasi kejadian"
+                    }
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Outlined.LocationOn,
+                    contentDescription = null
+                )
+            },
+            isError = errorMessage != null || locationError != null,
+            supportingText = {
+                val message = errorMessage ?: locationError
 
-        if (hasFinePermission) {
-            fetchCurrentLocation()
-        } else {
-            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
-    }
+                if (message != null) {
+                    Text(message)
+                }
+            },
+            shape = MaterialTheme.shapes.medium,
+            singleLine = true
+        )
 
-    Column(modifier = modifier) {
         Row(
-            verticalAlignment = Alignment.Top,
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = locationValue,
-                onValueChange = { /* Disabled / Read-only: cannot be written manually */ },
-                readOnly = true,
-                placeholder = {
-                    Text(
-                        text = if (isLocating) "Fetching GPS coordinates..." else "Tap button to detect location...",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.LocationOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                isError = errorMessage != null || locationPermissionError != null,
-                supportingText = (errorMessage ?: locationPermissionError)?.let { msg ->
-                    { Text(msg, color = MaterialTheme.colorScheme.error) }
-                },
-                modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.medium,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    errorBorderColor = MaterialTheme.colorScheme.error
-                ),
-                singleLine = true
-            )
+            Button(
+                onClick = {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
 
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.shapes.medium
-                    )
-                    .clickable(enabled = !isLocating) { onLocationButtonClicked() },
-                contentAlignment = Alignment.Center
+                    if (granted) {
+                        fetchCurrentLocation()
+                    } else {
+                        permissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    }
+                },
+                enabled = !isLocating,
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.extraLarge
             ) {
                 if (isLocating) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.LocationOn,
-                        contentDescription = "Detect Precise GPS Location",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
+
+                Text(if (isLocating) "Mencari…" else "Lokasi saya")
+            }
+
+            OutlinedButton(
+                onClick = { onPickLocation?.invoke() },
+                enabled = !isLocating && onPickLocation != null,
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.extraLarge
+            ) {
+                Text("Pilih di peta")
+            }
+        }
+    }
+}
+
+@SuppressLint("MissingPermission")
+internal suspend fun awaitDeviceLocation(
+    manager: LocationManager,
+    providers: List<String>
+): Location? {
+    val now = SystemClock.elapsedRealtimeNanos()
+
+    val recentLocation = providers
+        .mapNotNull { manager.getLastKnownLocation(it) }
+        .filter {
+            val age = now - it.elapsedRealtimeNanos
+            age in 0L..60_000_000_000L
+        }
+        .maxByOrNull { it.elapsedRealtimeNanos }
+
+    if (recentLocation != null) {
+        return recentLocation
+    }
+
+    return suspendCancellableCoroutine { continuation ->
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                manager.removeUpdates(this)
+
+                if (continuation.isActive) {
+                    continuation.resume(location)
+                }
+            }
+
+            override fun onProviderDisabled(provider: String) {
+                // Provider lainnya masih dapat memberikan lokasi.
             }
         }
 
-        // Show Road Name text below input field if available
-        if (!detectedRoadName.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Road: $detectedRoadName",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(start = 4.dp)
-            )
+        continuation.invokeOnCancellation {
+            try {
+                manager.removeUpdates(listener)
+            } catch (_: SecurityException) {
+                // Izin mungkin sudah dicabut.
+            }
+        }
+
+        try {
+            providers.forEach { provider ->
+                manager.requestLocationUpdates(
+                    provider,
+                    0L,
+                    0f,
+                    listener,
+                    Looper.getMainLooper()
+                )
+            }
+        } catch (e: Exception) {
+            runCatching { manager.removeUpdates(listener) }
+
+            if (continuation.isActive) {
+                continuation.resumeWithException(e)
+            }
         }
     }
 }

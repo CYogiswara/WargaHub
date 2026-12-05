@@ -1,12 +1,9 @@
 package org.umn.wargahub.Pages
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -29,19 +26,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import org.umn.wargahub.R
 import org.umn.wargahub.data.LaporanItem
 import org.umn.wargahub.data.Reporter
 import org.umn.wargahub.ui.theme.AppThemeMode
 import org.umn.wargahub.util.CustomBottomNavigationBar
 import org.umn.wargahub.util.LaporanCard
+import org.umn.wargahub.util.ReportsMapPreview
 import org.umn.wargahub.util.ReportFlowNotice
 import org.umn.wargahub.util.ReportTagFilter
 import org.umn.wargahub.util.SettingsSlider
-import org.umn.wargahub.util.TrendingCard
 import java.util.Calendar
-import kotlin.math.abs
 
 private fun getGreetingPrefix(): String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -92,28 +87,7 @@ fun HomePage(
         }
     }
 
-    val trendingList = remember(laporanList) { laporanList.take(4) }
-
     val listState = rememberLazyListState()
-    val trendingListState = rememberLazyListState()
-
-    // Custom SnapLayoutInfoProvider that snaps items strictly to the left edge / start padding
-    val snapLayoutInfoProvider = remember(trendingListState) {
-        object : SnapLayoutInfoProvider {
-            override fun calculateSnapOffset(velocity: Float): Float {
-                val layoutInfo = trendingListState.layoutInfo
-                val visibleItems = layoutInfo.visibleItemsInfo
-                if (visibleItems.isEmpty()) return 0f
-                val startPadding = layoutInfo.beforeContentPadding
-                val closestItem = visibleItems.minByOrNull {
-                    abs(it.offset - startPadding)
-                } ?: visibleItems.first()
-                return (closestItem.offset - startPadding).toFloat()
-            }
-        }
-    }
-    val snapFlingBehavior = rememberSnapFlingBehavior(snapLayoutInfoProvider)
-
     val isScrolled by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40
@@ -132,19 +106,6 @@ fun HomePage(
         if (newestReportId != null && newestReportId != lastTopReportId) {
             listState.requestScrollToItem(0)
             lastTopReportId = newestReportId
-        }
-    }
-
-    // Auto-scroll for Trending Carousel every 8 seconds, resumes after user drags and snaps left
-    LaunchedEffect(trendingList) {
-        if (trendingList.size > 1) {
-            while (true) {
-                delay(8000L)
-                if (!trendingListState.isScrollInProgress) {
-                    val nextIndex = (trendingListState.firstVisibleItemIndex + 1) % trendingList.size
-                    trendingListState.animateScrollToItem(nextIndex)
-                }
-            }
         }
     }
 
@@ -244,44 +205,28 @@ fun HomePage(
                     contentPadding = PaddingValues(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // ── 1. Trending Section ─────────────────────
-                    if (trendingList.isNotEmpty()) {
-                        item {
-                            Column {
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                    text = "Trending Near You",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                LazyRow(
-                                    state = trendingListState,
-                                    flingBehavior = snapFlingBehavior,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    items(trendingList, key = { it.idLaporan }) { item ->
-                                        TrendingCard(
-                                            laporan = item,
-                                            onClick = { id -> onLaporanClick(id) }
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(16.dp))
-                            }
+                    item(key = "reports_map_preview") {
+                        Column {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "Peta laporan",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                            ReportsMapPreview(
+                                reports = laporanList,
+                                onOpenMap = { onNavigate("reports_map") },
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
                         }
                     }
 
                     // ── 2. Latest Reports Section Header ───────
                     item {
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Column {
                             Text(
                                 text = latestSectionTitle,
