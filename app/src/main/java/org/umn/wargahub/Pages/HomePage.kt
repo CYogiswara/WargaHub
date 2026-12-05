@@ -43,7 +43,7 @@ private fun getGreetingPrefix(): String {
     return when (hour) {
         in 5..11 -> "Good Morning"
         in 12..16 -> "Good Afternoon"
-        in 17..20 -> "Good Evening"
+        in 17..24 -> "Good Evening"
         else -> "Good Night"
     }
 }
@@ -53,7 +53,7 @@ private fun getTimeOfDayIcon(): ImageVector {
     return when (hour) {
         in 5..11 -> Icons.Outlined.WbTwilight
         in 12..16 -> Icons.Outlined.WbSunny
-        in 17..20 -> Icons.Outlined.WbTwilight
+        in 17..24 -> Icons.Outlined.NightsStay
         else -> Icons.Outlined.NightsStay
     }
 }

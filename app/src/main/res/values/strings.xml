@@ -26,4 +26,6 @@
     <string name="pending_retry_action">Coba lagi</string>
     <string name="feed_unavailable_title">Feed belum bisa dimuat</string>
     <string name="feed_unavailable_description">Periksa koneksi dan coba lagi. Kamu tetap bisa membuat dan menyimpan laporan di HP.</string>
+    <string name="pending_status_waiting_account">Menunggu akun pemilik</string>
+    <string name="pending_status_missing_owner">Identitas pemilik belum tersedia</string>
 </resources>

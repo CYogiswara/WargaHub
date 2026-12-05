@@ -86,7 +86,15 @@ fun LaporanPage(
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
     val tabs = listOf("Laporan Pending", "Laporan Kamu")
-    val pendingCount = uiState.pendingList.size
+    val myPendingReports = if (currentUserId.isNullOrBlank()) {
+        emptyList()
+    } else {
+        uiState.pendingList.filter { report ->
+            report.userId == currentUserId
+        }
+    }
+
+    val pendingCount = myPendingReports.size
 
     Scaffold(
         topBar = {
@@ -196,7 +204,7 @@ fun LaporanPage(
                         )
                     } else {
                         LaporanPendingTab(
-                            pendingList = uiState.pendingList,
+                            pendingList = myPendingReports,
                             isOffline = isOnline == false,
                             onSync = { laporan -> onSyncRequested(laporan.submissionId) }
                         )
@@ -247,12 +255,23 @@ fun LaporanPendingTab(
                         it.state == WorkInfo.State.SUCCEEDED
                     } == true
 
-                    val canRetry = workInfos != null && activeWork == null && !hasSucceeded
+                    val waitingForAccount = laporan.syncStatus == SyncStatus.WAITING_AUTH
 
-                    val showStatusLabel = !isOffline || activeWork == null ||
-                        activeWork.state == WorkInfo.State.RUNNING
+                    val canRetry = workInfos != null &&
+                            activeWork == null &&
+                            !hasSucceeded &&
+                            !waitingForAccount
+
+                    val showStatusLabel = waitingForAccount ||
+                            !isOffline ||
+                            activeWork == null ||
+                            activeWork.state == WorkInfo.State.RUNNING
 
                     val statusLabel = when {
+                        waitingForAccount && laporan.userId.isNullOrBlank() ->
+                            R.string.pending_status_missing_owner
+                        waitingForAccount ->
+                            R.string.pending_status_waiting_account
                         workInfos == null -> R.string.pending_status_checking
                         activeWork?.state == WorkInfo.State.RUNNING -> R.string.pending_status_sending
                         activeWork != null && activeWork.runAttemptCount > 0 ->
@@ -271,7 +290,9 @@ fun LaporanPendingTab(
                             {
                                 PendingDeliveryFooter(
                                     statusLabel = statusLabel,
-                                    errorMessage = laporan.lastError.takeIf { canRetry },
+                                    errorMessage = laporan.lastError.takeIf {
+                                        canRetry || waitingForAccount
+                                    },
                                     onRetry = if (canRetry) ({ onSync(laporan) }) else null
                                 )
                             }
@@ -294,11 +315,11 @@ fun LaporanKamuTab(
     currentUserId: String? = null,
     onLaporanClick: (Int) -> Unit = {}
 ) {
-    val myReports = remember(userLaporanList, currentUserId) {
-        if (currentUserId.isNullOrBlank()) {
-            userLaporanList
-        } else {
-            userLaporanList.filter { it.userId == currentUserId }
+    val myReports = if (currentUserId.isNullOrBlank()) {
+        emptyList()
+    } else {
+        userLaporanList.filter { report ->
+            report.userId == currentUserId
         }
     }
 
