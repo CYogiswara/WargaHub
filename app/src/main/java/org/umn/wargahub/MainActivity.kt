@@ -13,10 +13,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import org.umn.wargahub.Pages.HomePage
 import org.umn.wargahub.ui.theme.AppThemeMode
 import org.umn.wargahub.ui.theme.WargaHubTheme
+import android.content.Intent
+import io.github.jan.supabase.auth.handleDeeplinks
+import org.umn.wargahub.configs.supabase
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleAuthCallback(intent)
         enableEdgeToEdge()
         setContent {
             var themeMode by rememberSaveable { mutableStateOf(AppThemeMode.SYSTEM) }
@@ -26,6 +30,25 @@ class MainActivity : ComponentActivity() {
                     onThemeModeChange = { themeMode = it }
                 )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAuthCallback(intent)
+    }
+
+    private fun handleAuthCallback(callbackIntent: Intent?) {
+        val uri = callbackIntent?.data ?: return
+
+        if (
+            callbackIntent.action == Intent.ACTION_VIEW &&
+            uri.scheme == "wargahub" &&
+            uri.host == "auth" &&
+            uri.path == "/callback"
+        ) {
+            supabase.handleDeeplinks(callbackIntent)
         }
     }
 }

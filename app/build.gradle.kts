@@ -83,6 +83,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.maplibre.android)
 
+    implementation(libs.supabase.auth)
     implementation(libs.supabase.storage)
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.postgrest)

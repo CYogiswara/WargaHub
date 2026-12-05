@@ -7,17 +7,32 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.umn.wargahub.BuildConfig
 import io.github.jan.supabase.storage.Storage
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
 
 // Nama tabel laporan di Supabase.
 const val REPORTS_TABLE = "reports"
 
 // Supabase client (singleton). URL & key diambil dari local.properties via BuildConfig.
 const val REPORT_MEDIA_BUCKET = "report-media"
+const val AUTH_REDIRECT_URL = "wargahub://auth/callback"
+
 val supabase: SupabaseClient by lazy {
     createSupabaseClient(
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseKey = BuildConfig.SUPABASE_KEY,
     ) {
+        install(Auth) {
+            autoLoadFromStorage = true
+            autoSaveToStorage = true
+            alwaysAutoRefresh = true
+
+            scheme = "wargahub"
+            host = "auth"
+            defaultRedirectUrl = AUTH_REDIRECT_URL
+            flowType = FlowType.PKCE
+        }
+
         install(Postgrest)
         install(Storage)
     }

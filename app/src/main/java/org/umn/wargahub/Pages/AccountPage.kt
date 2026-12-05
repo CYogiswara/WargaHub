@@ -45,6 +45,13 @@ fun AccountPage(
                     )
                 },
                 actions = {
+
+                    TextButton(
+                        onClick = { onNavigate("auth") }
+                    ) {
+                        Text("Masuk")
+                    }
+
                     Column(
                         modifier = Modifier.padding(end = 16.dp),
                         horizontalAlignment = Alignment.End,

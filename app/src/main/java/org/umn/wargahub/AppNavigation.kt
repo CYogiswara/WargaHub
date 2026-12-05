@@ -41,6 +41,9 @@ import org.umn.wargahub.Pages.ReportMapPage
 import org.umn.wargahub.Pages.ReportsMapPage
 import org.umn.wargahub.Pages.ReportLocationUnavailablePage
 import org.umn.wargahub.Pages.LocationPickerPage
+import org.umn.wargahub.data.AuthRepository
+import org.umn.wargahub.viewmodels.AuthViewModel
+import org.umn.wargahub.Pages.AuthPage
 
 @Composable
 fun AppNavigation(
@@ -50,6 +53,14 @@ fun AppNavigation(
     val navController = rememberNavController()
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
+
+    val authRepository = remember {
+        AuthRepository()
+    }
+
+    val authViewModel = viewModel<AuthViewModel> {
+        AuthViewModel(authRepository)
+    }
 
     fun scheduleSync(submissionId: String, successMessage: String) {
         scope.launch {
@@ -132,6 +143,18 @@ fun AppNavigation(
         navController = navController,
         startDestination = "homepage",
     ) {
+
+        composable(
+            "auth"
+        ) {
+            AuthPage(
+                viewModel = authViewModel,
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
         composable(
             "homepage",
             enterTransition = navbarEnterTransition,
