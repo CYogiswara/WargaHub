@@ -156,6 +156,7 @@ fun AuthPage(
             )
 
             val message = when {
+                form.errorMessage != null -> form.errorMessage
                 isSignedIn -> "Kamu sudah masuk."
                 authState == AuthState.Initializing -> "Memuat sesi akun…"
                 authState is AuthState.SessionUnavailable ->
@@ -164,7 +165,7 @@ fun AuthPage(
             }
 
             message?.let {
-                val isError = form.errorMessage != null && !isSignedIn
+                val isError = form.errorMessage != null
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -216,6 +217,28 @@ fun AuthPage(
                         else -> "Masuk"
                     }
                 )
+            }
+
+            if (isSignedIn) {
+                OutlinedButton(
+                    onClick = {
+                        focusManager.clearFocus()
+                        viewModel.signOut()
+                    },
+                    enabled = !form.isLoading,
+                    shape = PillShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(
+                        if (form.isLoading) "Memproses…"
+                        else "Keluar akun"
+                    )
+                }
             }
 
             TextButton(

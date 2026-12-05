@@ -3,6 +3,8 @@ package org.umn.wargahub.data
 import kotlinx.coroutines.flow.Flow
 import org.umn.wargahub.data.local.PendingLaporanDao
 import kotlinx.coroutines.CancellationException
+import android.util.Log
+import org.umn.wargahub.BuildConfig
 
 class PendingLaporanRepository(
     private val dao: PendingLaporanDao
@@ -20,6 +22,14 @@ class PendingLaporanRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (BuildConfig.DEBUG) {
+                Log.e(
+                    "WargaHubSync",
+                    "Pengiriman laporan gagal",
+                    e
+                )
+            }
+
             "Gagal mengirim laporan. Coba lagi saat koneksi tersedia."
         }
 

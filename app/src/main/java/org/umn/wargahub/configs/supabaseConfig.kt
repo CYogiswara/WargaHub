@@ -15,6 +15,7 @@ const val REPORTS_TABLE = "reports"
 
 // Supabase client (singleton). URL & key diambil dari local.properties via BuildConfig.
 const val REPORT_MEDIA_BUCKET = "report-media"
+const val PROFILE_AVATAR_BUCKET = "profile-avatars"
 const val AUTH_REDIRECT_URL = "wargahub://auth/callback"
 
 val supabase: SupabaseClient by lazy {

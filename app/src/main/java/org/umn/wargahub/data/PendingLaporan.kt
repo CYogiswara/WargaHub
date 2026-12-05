@@ -9,6 +9,7 @@ import java.util.UUID
 // TODO: Saat Room diintegrasikan, simpan status ini sebagai kolom di Entity.
 enum class SyncStatus {
     PENDING,    // Tersimpan lokal, belum dicoba upload
+    WAITING_AUTH, // Menunggu sesi akun pemilik laporan
     UPLOADING,  // Sedang dalam proses upload
     SYNCED,     // Upload berhasil — laporan sudah live di server
     FAILED      // Upload gagal, akan dicoba ulang saat ada koneksi
@@ -32,5 +33,6 @@ data class PendingLaporan(
     val createdAt: Long = System.currentTimeMillis(),
     val syncStatus: SyncStatus = SyncStatus.PENDING,
     val lastError: String? = null,
-    val submissionId: String = UUID.randomUUID().toString()
+    val submissionId: String = UUID.randomUUID().toString(),
+    val userId: String? = null
 )

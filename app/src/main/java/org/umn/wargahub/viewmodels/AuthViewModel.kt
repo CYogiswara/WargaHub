@@ -190,4 +190,40 @@ class AuthViewModel(
             }
         }
     }
+
+    fun signOut() {
+        if (_formState.value.isLoading) return
+        if (authState.value !is AuthState.SignedIn) return
+
+        _formState.update {
+            it.copy(
+                isLoading = true,
+                successMessage = null,
+                errorMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                repository.signOut()
+
+                // Kosongkan input akun sebelumnya.
+                _formState.value = AuthFormUiState(
+                    isLoading = true,
+                    successMessage = "Berhasil keluar dari akun."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _formState.update {
+                    it.copy(
+                        errorMessage =
+                            "Gagal keluar dari akun. Periksa koneksi dan coba lagi."
+                    )
+                }
+            } finally {
+                _formState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
 }

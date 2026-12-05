@@ -5,17 +5,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import org.umn.wargahub.data.PendingLaporan
 import org.umn.wargahub.data.PendingLaporanRepository
 import android.content.Context
 import org.umn.wargahub.data.LocalMediaStore
-import java.util.UUID
+import org.umn.wargahub.data.AuthRepository
 
 class InputFormViewmodel(
-    private val repository: PendingLaporanRepository
+    private val repository: PendingLaporanRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     // ── Form field states ──────────────────────────────────────
@@ -68,33 +68,53 @@ class InputFormViewmodel(
 
     // Validasi lalu kirim laporan ke Supabase. onSuccess dipanggil di main thread
     // setelah insert berhasil.
+
+
+    // Simpan laporan dan identitas pemilik ke Room.
+    // onSuccess menerima submissionId setelah penyimpanan berhasil.
     fun submit(context: Context, onSuccess: (String) -> Unit) {
-        if (isLoading || !validate()) return
+        if (isLoading) return
+
+        submitError = null
+
+        val ownerId = authRepository.currentUserIdOrNull()
+        if (ownerId.isNullOrBlank()) {
+            submitError = "Sesi akun belum tersedia. Silakan masuk terlebih dahulu."
+            return
+        }
+
+        if (!validate()) return
 
         val appContext = context.applicationContext
-        val submissionId = UUID.randomUUID().toString()
         val imageUri = selectedImageUri
 
+        // Bekukan input dan pemilik sebelum proses penyimpanan dimulai.
+        val laporan = PendingLaporan(
+            userId = ownerId,
+            title = title.trim(),
+            location = location.trim(),
+            latitude = latitude,
+            longitude = longitude,
+            description = description.trim(),
+            tags = selectedTags.toList()
+        )
+
         isLoading = true
-        submitError = null
 
         viewModelScope.launch {
             var mediaPath: String? = null
+
             try {
                 mediaPath = imageUri?.let {
-                    LocalMediaStore.copyToAppStorage(appContext, it, submissionId)
-                }
-                repository.enqueue(
-                    PendingLaporan(
-                        submissionId = submissionId,
-                        title = title.trim(),
-                        location = location.trim(),
-                        latitude = latitude,
-                        longitude = longitude,
-                        description = description.trim(),
-                        tags = selectedTags.toList(),
-                        localMediaPath = mediaPath
+                    LocalMediaStore.copyToAppStorage(
+                        appContext,
+                        it,
+                        laporan.submissionId
                     )
+                }
+
+                repository.enqueue(
+                    laporan.copy(localMediaPath = mediaPath)
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -106,7 +126,7 @@ class InputFormViewmodel(
                 isLoading = false
             }
 
-            onSuccess(submissionId)
+            onSuccess(laporan.submissionId)
         }
     }
 }

@@ -44,6 +44,18 @@ import org.umn.wargahub.Pages.LocationPickerPage
 import org.umn.wargahub.data.AuthRepository
 import org.umn.wargahub.viewmodels.AuthViewModel
 import org.umn.wargahub.Pages.AuthPage
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import org.umn.wargahub.data.AuthState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import org.umn.wargahub.data.ProfileRepository
+import org.umn.wargahub.viewmodels.AccountViewModel
+import org.umn.wargahub.data.AccountReportsRepository
+import org.umn.wargahub.Pages.EditProfilePage
+import org.umn.wargahub.viewmodels.EditProfileViewModel
+import org.umn.wargahub.data.AvatarRepository
 
 @Composable
 fun AppNavigation(
@@ -60,6 +72,14 @@ fun AppNavigation(
 
     val authViewModel = viewModel<AuthViewModel> {
         AuthViewModel(authRepository)
+    }
+
+    val profileRepository = remember {
+        ProfileRepository()
+    }
+
+    val avatarRepository = remember {
+        AvatarRepository()
     }
 
     fun scheduleSync(submissionId: String, successMessage: String) {
@@ -82,26 +102,54 @@ fun AppNavigation(
         PendingLaporanRepository(dao)
     }
 
-    LaunchedEffect(pendingRepository) {
-        try {
-            val pendingReports = pendingRepository.observePending().first()
+    val accountReportsRepository = remember {
+        AccountReportsRepository()
+    }
 
-            for (report in pendingReports) {
-                if (report.syncStatus == SyncStatus.PENDING) {
-                    PendingReportSyncScheduler
-                        .enqueue(context, report.submissionId)
-                        .await()
+    val accountViewModel = viewModel<AccountViewModel> {
+        AccountViewModel(
+            authState = authViewModel.authState,
+            repository = profileRepository,
+            reportsRepository = accountReportsRepository,
+            pendingRepository = pendingRepository
+        )
+    }
+
+    LaunchedEffect(pendingRepository, authViewModel) {
+        authViewModel.authState
+            .map { state ->
+                (state as? AuthState.SignedIn)?.userId
+            }
+            .distinctUntilChanged()
+            .collectLatest { userId ->
+                if (userId == null) return@collectLatest
+
+                try {
+                    val reports = pendingRepository.observePending().first()
+
+                    val resumableReports = reports.filter { report ->
+                        report.userId == userId &&
+                                (
+                                        report.syncStatus == SyncStatus.PENDING ||
+                                                report.syncStatus == SyncStatus.WAITING_AUTH
+                                        )
+                    }
+
+                    for (report in resumableReports) {
+                        PendingReportSyncScheduler
+                            .resume(context, report.submissionId)
+                            .await()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        context,
+                        R.string.report_schedule_recovery_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Toast.makeText(
-                context,
-                R.string.report_schedule_recovery_failed,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
     }
 
     val navbarRoutes = setOf("homepage", "explore", "add_laporan", "laporan", "account")
@@ -195,7 +243,10 @@ fun AppNavigation(
                     }
                 },
                 viewModel = viewModel<InputFormViewmodel> {
-                    InputFormViewmodel(pendingRepository)
+                    InputFormViewmodel(
+                        repository = pendingRepository,
+                        authRepository = authRepository
+                    )
                 },
                 onPickLocation = {
                     navController.navigate("pick_report_location")
@@ -217,8 +268,18 @@ fun AppNavigation(
             popEnterTransition = navbarEnterTransition,
             popExitTransition = navbarExitTransition,
         ) {
+
+            val authState by authViewModel.authState.collectAsState()
+
+            val currentUserId = when (val state = authState) {
+                is AuthState.SignedIn -> state.userId
+                is AuthState.SessionUnavailable -> state.userId
+                else -> null
+            }
+
             LaporanPage(
                 currentRoute = "laporan",
+                currentUserId = currentUserId,
                 onNavigate = { route -> navController.navigate(route) },
                 userLaporanList = feedViewModel.laporanList,
                 onLaporanClick = { idLaporan ->
@@ -253,9 +314,71 @@ fun AppNavigation(
             popEnterTransition = navbarEnterTransition,
             popExitTransition = navbarExitTransition,
         ) {
+            val accountState by accountViewModel.uiState.collectAsState()
+
             AccountPage(
                 currentRoute = "account",
                 onNavigate = { route -> navController.navigate(route) },
+                uiState = accountState,
+                onRetry = accountViewModel::refresh,
+                onEditProfile = {
+                    val userId = (authViewModel.authState.value as? AuthState.SignedIn)
+                        ?.userId
+
+                    if (userId != null) {
+                        navController.navigate("edit_profile/$userId") {
+                            launchSingleTop = true
+                        }
+                    } else {
+                        navController.navigate("auth") {
+                            launchSingleTop = true
+                        }
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = "edit_profile/{userId}",
+            arguments = listOf(
+                navArgument("userId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val userId = requireNotNull(
+                backStackEntry.arguments?.getString("userId")
+            )
+
+            val editProfileViewModel = viewModel<EditProfileViewModel>(
+                viewModelStoreOwner = backStackEntry
+            ) {
+                EditProfileViewModel(
+                    ownerId = userId,
+                    repository = profileRepository,
+                    authState = authViewModel.authState,
+                    avatarRepository = avatarRepository
+                )
+            }
+
+            EditProfilePage(
+                viewModel = editProfileViewModel,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onSaved = {
+                    accountViewModel.refresh()
+
+                    if (
+                        navController.currentDestination?.route ==
+                        "edit_profile/{userId}"
+                    ) {
+                        navController.popBackStack()
+                    }
+                },
+                onAvatarSaved = {
+                    accountViewModel.refresh()
+                }
             )
         }
 
@@ -331,7 +454,10 @@ fun AppNavigation(
             val formViewModel = viewModel<InputFormViewmodel>(
                 viewModelStoreOwner = formEntry
             ) {
-                InputFormViewmodel(pendingRepository)
+                InputFormViewmodel(
+                    repository = pendingRepository,
+                    authRepository = authRepository
+                )
             }
 
             LocationPickerPage(

@@ -41,13 +41,19 @@ android {
             }
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
 }
 
@@ -87,4 +93,6 @@ dependencies {
     implementation(libs.supabase.storage)
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.postgrest)
+
+    androidTestImplementation("androidx.room:room-testing:2.8.4")
 }

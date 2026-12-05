@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.umn.wargahub.configs.REPORT_MEDIA_BUCKET
 import java.io.File
+import io.github.jan.supabase.auth.auth
 
 // Satu baris dari tabel `reports` saat dibaca (termasuk kolom yang diisi server).
 @Serializable
@@ -74,12 +75,33 @@ object LaporanRepository {
             .map { it.toLaporanItem() }
 
     suspend fun sendPendingReport(laporan: PendingLaporan) {
-        val mediaUrl = laporan.localMediaPath?.let {
-            uploadMedia(laporan.submissionId, it)
+        supabase.auth.awaitInitialization()
+
+        val ownerId = laporan.userId
+        check(!ownerId.isNullOrBlank()) {
+            "Laporan belum memiliki identitas pemilik."
+        }
+
+        check(supabase.auth.currentUserOrNull()?.id == ownerId) {
+            "Akun aktif tidak sesuai dengan pemilik laporan."
+        }
+
+        val mediaUrl = laporan.localMediaPath?.let { path ->
+            uploadMedia(
+                ownerId = ownerId,
+                submissionId = laporan.submissionId,
+                path = path
+            )
+        }
+
+        // Periksa kembali setelah proses upload foto.
+        check(supabase.auth.currentUserOrNull()?.id == ownerId) {
+            "Sesi akun berubah selama proses pengiriman."
         }
 
         val payload = ReportModel(
             submissionId = laporan.submissionId,
+            userId = ownerId,
             title = laporan.title,
             description = laporan.description,
             locationName = laporan.location,
@@ -95,15 +117,28 @@ object LaporanRepository {
             ignoreDuplicates = true
         }
     }
-    private suspend fun uploadMedia(submissionId: String, path: String): String?{
-        val  file = File(path)
-        if(!file.exists()) return null
 
-        val objectPath = "$submissionId.${file.extension.ifBlank {"jpg"}}"
+    private suspend fun uploadMedia(
+        ownerId: String,
+        submissionId: String,
+        path: String
+    ): String? {
+        val file = File(path)
+        if (!file.exists()) return null
+
+        val extension = file.extension.ifBlank { "jpg" }
+        val objectPath = "$ownerId/$submissionId.$extension"
+
         val bucket = supabase.storage.from(REPORT_MEDIA_BUCKET)
-        val bytes = withContext(Dispatchers.IO) {file.readBytes()}
 
-        bucket.upload(objectPath, bytes) {upsert = true}
+        val bytes = withContext(Dispatchers.IO) {
+            file.readBytes()
+        }
+
+        bucket.upload(objectPath, bytes) {
+            upsert = true
+        }
+
         return bucket.publicUrl(objectPath)
     }
 }

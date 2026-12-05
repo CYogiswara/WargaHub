@@ -11,6 +11,7 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.umn.wargahub.configs.AUTH_REDIRECT_URL
+import io.github.jan.supabase.auth.SignOutScope
 
 class AuthRepository(
     private val client: SupabaseClient = supabase
@@ -53,6 +54,9 @@ class AuthRepository(
         }
     }.distinctUntilChanged()
 
+    fun currentUserIdOrNull(): String? =
+        client.auth.currentUserOrNull()?.id
+
     suspend fun signUp(
         displayName: String,
         email: String,
@@ -79,5 +83,9 @@ class AuthRepository(
             this.email = email.trim()
             this.password = password
         }
+    }
+
+    suspend fun signOut() {
+        client.auth.signOut(scope = SignOutScope.LOCAL)
     }
 }
