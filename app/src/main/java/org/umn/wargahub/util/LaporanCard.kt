@@ -61,10 +61,18 @@ fun LaporanCard(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Text(
-                    text = laporan.location,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
+                ReportLocationText(
+                    latitude = laporan.latitude,
+                    longitude = laporan.longitude,
+                    savedLocation = laporan.location,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                ReportUploadTimeText(
+                    createdAt = laporan.createdAt,
+                    fallbackTimestamp = laporan.timestamp
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))

@@ -42,6 +42,8 @@ import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import org.umn.wargahub.data.LaporanItem
 import org.umn.wargahub.util.ReportTag
+import org.umn.wargahub.util.ReportLocationText
+import org.umn.wargahub.util.ReportUploadTimeText
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -218,8 +220,11 @@ fun LaporanDetailPage(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = laporan.location,
+                    ReportLocationText(
+                        latitude = laporan.latitude,
+                        longitude = laporan.longitude,
+                        savedLocation = laporan.location,
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -265,11 +270,18 @@ fun LaporanDetailPage(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = "${laporan.timestamp} • ${laporan.reporter.domicile}",
-                            style = MaterialTheme.typography.bodySmall,
+                        ReportUploadTimeText(
+                            createdAt = laporan.createdAt,
+                            fallbackTimestamp = laporan.timestamp,
                             color = MaterialTheme.colorScheme.outline
                         )
+                        if (laporan.reporter.domicile.isNotBlank()) {
+                            Text(
+                                text = laporan.reporter.domicile,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
                     }
                 }
 

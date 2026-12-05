@@ -37,6 +37,19 @@ class InputFormViewmodel(
     var isLoading by mutableStateOf(false)
     var submitError by mutableStateOf<String?>(null)
 
+    fun updateIncidentLocation(
+        name: String,
+        lat: Double?,
+        lng: Double?,
+        road: String? = null
+    ) {
+        location = name.trim()
+        latitude = lat
+        longitude = lng
+        roadName = road
+        locationError = null
+    }
+
     fun toggleTag(tag: String) {
         selectedTags = if (selectedTags.contains(tag)) {
             selectedTags - tag
