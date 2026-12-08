@@ -25,6 +25,9 @@ import org.umn.wargahub.util.UploadMediaBox
 import org.umn.wargahub.util.rememberInternetConnectionState
 import org.umn.wargahub.viewmodels.InputFormViewmodel
 import androidx.compose.ui.platform.LocalContext
+// Daftar tag yang bisa dipilih saat membuat atau mengedit laporan.
+internal val REPORT_TAGS = listOf("Trend", "Lost Items", "Traffic", "Accident", "Crime", "Weather", "Event")
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddLaporanScreen(
@@ -35,7 +38,6 @@ fun AddLaporanScreen(
 ) {
     val focusManager = LocalFocusManager.current
     val context = LocalContext.current
-    val availableTags = listOf("Trend", "Lost Items", "Traffic", "Accident", "Crime", "Weather", "Event")
 
     Scaffold(
         topBar = {
@@ -159,7 +161,7 @@ fun AddLaporanScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                availableTags.forEach { tag ->
+                REPORT_TAGS.forEach { tag ->
                     ReportTagFilter(
                         tag = tag,
                         selected = viewModel.selectedTags.contains(tag),

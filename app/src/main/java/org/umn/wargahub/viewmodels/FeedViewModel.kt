@@ -64,4 +64,43 @@ class FeedViewModel(
     }
 
     fun findById(id: Int): LaporanItem? = laporanList.find { it.idLaporan == id }
+
+    // ── Hapus laporan (hanya laporan online milik akun aktif) ─────────
+    var deletingId by mutableStateOf<Int?>(null)
+        private set
+    var deleteError by mutableStateOf<String?>(null)
+        private set
+
+    fun replaceLaporan(updated: LaporanItem) {
+        laporanList = laporanList.map {
+            if (it.idLaporan == updated.idLaporan) updated else it
+        }
+    }
+
+    fun deleteLaporan(laporan: LaporanItem, onDeleted: () -> Unit) {
+        if (deletingId != null) return
+
+        deletingId = laporan.idLaporan
+        deleteError = null
+
+        viewModelScope.launch {
+            try {
+                LaporanRepository.deleteReport(laporan)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                deleteError = "Gagal menghapus laporan: ${e.message}"
+                return@launch
+            } finally {
+                deletingId = null
+            }
+
+            onDeleted()
+            laporanList = laporanList.filterNot { it.idLaporan == laporan.idLaporan }
+        }
+    }
+
+    fun clearDeleteError() {
+        deleteError = null
+    }
 }

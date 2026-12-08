@@ -28,4 +28,18 @@
     <string name="feed_unavailable_description">Periksa koneksi dan coba lagi. Kamu tetap bisa membuat dan menyimpan laporan di HP.</string>
     <string name="pending_status_waiting_account">Menunggu akun pemilik</string>
     <string name="pending_status_missing_owner">Identitas pemilik belum tersedia</string>
+    <string name="report_edit_title">Edit Laporan</string>
+    <string name="report_edit_save_action">Simpan Perubahan</string>
+    <string name="report_edit_photo_note">Foto laporan tidak dapat diganti.</string>
+    <string name="report_edit_saved">Laporan diperbarui.</string>
+    <string name="report_edit_action">Edit laporan</string>
+    <string name="report_delete_action">Hapus laporan</string>
+    <string name="report_delete_confirm_title">Hapus laporan ini?</string>
+    <string name="report_delete_confirm_message">Laporan dan fotonya akan dihapus permanen dan tidak bisa dikembalikan.</string>
+    <string name="report_delete_confirm">Hapus</string>
+    <string name="report_delete_cancel">Batal</string>
+    <string name="report_deleting">Menghapus…</string>
+    <string name="report_deleted">Laporan dihapus.</string>
+    <string name="report_manage_offline">Butuh koneksi internet untuk mengedit atau menghapus.</string>
+    <string name="report_more_options">Opsi lainnya</string>
 </resources>

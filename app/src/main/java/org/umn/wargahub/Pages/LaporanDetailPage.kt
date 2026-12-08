@@ -44,14 +44,51 @@ import org.umn.wargahub.data.LaporanItem
 import org.umn.wargahub.util.ReportTag
 import org.umn.wargahub.util.ReportLocationText
 import org.umn.wargahub.util.ReportUploadTimeText
+import org.umn.wargahub.util.rememberInternetConnectionState
+import org.umn.wargahub.R
+import android.widget.Toast
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LaporanDetailPage(
     laporan: LaporanItem,
     onBackClick: () -> Unit,
-    onViewOnMapClick: (String) -> Unit = {}
+    onViewOnMapClick: (String) -> Unit = {},
+    isOwner: Boolean = false,
+    isDeleting: Boolean = false,
+    deleteError: String? = null,
+    onEditClick: () -> Unit = {},
+    onDeleteConfirm: () -> Unit = {},
+    onDeleteErrorShown: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val isOnline by rememberInternetConnectionState()
+    var menuExpanded by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(deleteError) {
+        if (deleteError != null) {
+            Toast.makeText(context, deleteError, Toast.LENGTH_LONG).show()
+            onDeleteErrorShown()
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -140,17 +177,60 @@ fun LaporanDetailPage(
                         )
                     }
 
-                    IconButton(
-                        onClick = { },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(Color.Black.copy(alpha = 0.4f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.BookmarkBorder,
-                            contentDescription = "Bookmark",
-                            tint = Color.White
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IconButton(
+                            onClick = { },
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(Color.Black.copy(alpha = 0.4f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BookmarkBorder,
+                                contentDescription = "Bookmark",
+                                tint = Color.White
+                            )
+                        }
+
+                        // Menu edit/hapus hanya untuk pemilik laporan.
+                        if (isOwner) {
+                            Box {
+                                IconButton(
+                                    onClick = { menuExpanded = true },
+                                    enabled = !isDeleting,
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .background(Color.Black.copy(alpha = 0.4f), CircleShape)
+                                ) {
+                                    if (isDeleting) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            color = Color.White,
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.MoreVert,
+                                            contentDescription = stringResource(R.string.report_more_options),
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
+
+                                ReportOwnerMenu(
+                                    expanded = menuExpanded,
+                                    isOnline = isOnline == true,
+                                    onDismiss = { menuExpanded = false },
+                                    onEditClick = {
+                                        menuExpanded = false
+                                        onEditClick()
+                                    },
+                                    onDeleteClick = {
+                                        menuExpanded = false
+                                        showDeleteDialog = true
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -314,6 +394,78 @@ fun LaporanDetailPage(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
+        }
+
+        if (showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                title = { Text(stringResource(R.string.report_delete_confirm_title)) },
+                text = { Text(stringResource(R.string.report_delete_confirm_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteDialog = false
+                            onDeleteConfirm()
+                        },
+                        enabled = isOnline == true,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Text(stringResource(R.string.report_delete_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteDialog = false }) {
+                        Text(stringResource(R.string.report_delete_cancel))
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReportOwnerMenu(
+    expanded: Boolean,
+    isOnline: Boolean,
+    onDismiss: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.report_edit_action)) },
+            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+            enabled = isOnline,
+            onClick = onEditClick
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(R.string.report_delete_action),
+                    color = if (isOnline) MaterialTheme.colorScheme.error else Color.Unspecified
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = null,
+                    tint = if (isOnline) MaterialTheme.colorScheme.error else LocalContentColor.current
+                )
+            },
+            enabled = isOnline,
+            onClick = onDeleteClick
+        )
+        if (!isOnline) {
+            Text(
+                text = stringResource(R.string.report_manage_offline),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .width(200.dp)
+            )
         }
     }
 }
