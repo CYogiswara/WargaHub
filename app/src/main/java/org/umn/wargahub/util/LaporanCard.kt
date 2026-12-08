@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import org.umn.wargahub.data.LaporanItem
+import androidx.compose.material3.HorizontalDivider
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -41,6 +42,20 @@ fun LaporanCard(
         )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+
+            ReportAuthorHeader(
+                reporter = laporan.reporter,
+                avatarSize = 36.dp,
+                modifier = Modifier.padding(
+                    horizontal = 16.dp,
+                    vertical = 12.dp
+                )
+            )
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+
             if (laporan.imgUrl.isNotEmpty()) {
                 AsyncImage(
                     model = laporan.imgUrl,

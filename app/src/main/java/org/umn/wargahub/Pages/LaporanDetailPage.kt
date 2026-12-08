@@ -266,7 +266,7 @@ fun LaporanDetailPage(
 
                     Column {
                         Text(
-                            text = "${laporan.reporter.displayName} (${laporan.reporter.details})",
+                            text = laporan.reporter.displayName,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )

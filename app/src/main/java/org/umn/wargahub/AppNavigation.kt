@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -20,7 +19,6 @@ import org.umn.wargahub.Pages.HomePage
 import org.umn.wargahub.Pages.LaporanDetailPage
 import org.umn.wargahub.Pages.LaporanPage
 import org.umn.wargahub.Pages.MockCameraScreen
-import org.umn.wargahub.data.Reporter
 import org.umn.wargahub.viewmodels.FeedViewModel
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
@@ -56,13 +54,30 @@ import org.umn.wargahub.data.AccountReportsRepository
 import org.umn.wargahub.Pages.EditProfilePage
 import org.umn.wargahub.viewmodels.EditProfileViewModel
 import org.umn.wargahub.data.AvatarRepository
+import org.umn.wargahub.Pages.ForgotPasswordPage
+import org.umn.wargahub.viewmodels.ForgotPasswordViewModel
+import org.umn.wargahub.Pages.ResetPasswordPage
+import org.umn.wargahub.data.PasswordRecoveryState
+import org.umn.wargahub.viewmodels.PasswordRecoveryViewModel
+import org.umn.wargahub.Pages.AuthIntroductionPage
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.currentBackStackEntryAsState
+import org.umn.wargahub.Pages.ManageAccountPage
 
 @Composable
 fun AppNavigation(
+    passwordRecoveryViewModel: PasswordRecoveryViewModel,
     currentThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
     onThemeModeChange: (AppThemeMode) -> Unit = {}
 ) {
     val navController = rememberNavController()
+    val recoveryState by passwordRecoveryViewModel.recoveryState.collectAsState()
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
 
@@ -73,9 +88,16 @@ fun AppNavigation(
     val authViewModel = viewModel<AuthViewModel> {
         AuthViewModel(authRepository)
     }
+    val authState by authViewModel.authState.collectAsState()
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentEntry?.destination?.route
 
-    val profileRepository = remember {
-        ProfileRepository()
+    val profileRepository = remember(context) {
+        val database = WargaHubDatabase.getInstance(context)
+
+        ProfileRepository(
+            cacheDao = database.cachedUserProfileDao()
+        )
     }
 
     val avatarRepository = remember {
@@ -164,21 +186,6 @@ fun AppNavigation(
         } else null
     }
 
-    // Master Reporter List
-    val reporterList = remember {
-        mutableStateListOf(
-            Reporter(
-                idReporter = 1,
-                pfpUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgTI2hzQjkjhHQCVdLwHdG4JP8r5aJ9LS64ju3Qq-1vvWGGkmBhI3ZMQP9&s=10",
-                username = "budi.man",
-                displayName = "Budi Man",
-                followers = 293,
-                details = "Warga Lokal",
-                domicile = "Gading Serpong",
-            ),
-        )
-    }
-
     // Feed laporan dari Supabase (scope Activity, dipakai bersama antar screen)
     val feedViewModel = viewModel<FeedViewModel> {
         FeedViewModel(pendingRepository)
@@ -189,14 +196,67 @@ fun AppNavigation(
 
     NavHost(
         navController = navController,
-        startDestination = "homepage",
+        startDestination = "session_gate",
     ) {
+
+        composable("session_gate") {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        composable("auth_introduction") {
+            AuthIntroductionPage(
+                onSignIn = {
+                    authViewModel.setRegistering(false)
+                    navController.navigate("auth") {
+                        launchSingleTop = true
+                    }
+                },
+                onSignUp = {
+                    authViewModel.setRegistering(true)
+                    navController.navigate("auth") {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
 
         composable(
             "auth"
         ) {
             AuthPage(
                 viewModel = authViewModel,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onForgotPassword = {
+                    navController.navigate("forgot_password") {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable("forgot_password") { backStackEntry ->
+            val forgotPasswordViewModel = viewModel<ForgotPasswordViewModel>(
+                viewModelStoreOwner = backStackEntry
+            ) {
+                ForgotPasswordViewModel(authRepository)
+            }
+
+            ForgotPasswordPage(
+                viewModel = forgotPasswordViewModel,
                 onBackClick = {
                     navController.popBackStack()
                 }
@@ -210,16 +270,29 @@ fun AppNavigation(
             popEnterTransition = navbarEnterTransition,
             popExitTransition = navbarExitTransition,
         ) {
+
+            val homeAuthState by authViewModel.authState.collectAsState()
+            val homeAccountState by accountViewModel.uiState.collectAsState()
+
+            val activeUserId = when (val state = homeAuthState) {
+                is AuthState.SignedIn -> state.userId
+                is AuthState.SessionUnavailable -> state.userId
+                else -> null
+            }
+
+            val activeDisplayName = homeAccountState.profile
+                ?.takeIf { activeUserId != null && it.id == activeUserId }
+                ?.displayName
+
             HomePage(
                 laporanList = feedViewModel.laporanList,
-                reporterList = reporterList,
                 isLoading = feedViewModel.isLoading,
                 errorMessage = feedViewModel.error,
                 onRefresh = { feedViewModel.refresh() },
                 currentRoute = "homepage",
                 currentThemeMode = currentThemeMode,
                 onThemeModeChange = onThemeModeChange,
-                username = reporterList.firstOrNull()?.displayName ?: "User",
+                username = activeDisplayName,
                 onNavigate = { route -> navController.navigate(route) },
                 onLaporanClick = { idLaporan ->
                     navController.navigate("detail/$idLaporan")
@@ -338,6 +411,46 @@ fun AppNavigation(
             )
         }
 
+        composable("manage_account") {
+            ManageAccountPage(
+                viewModel = authViewModel,
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable("reset_password") {
+            ResetPasswordPage(
+                viewModel = passwordRecoveryViewModel,
+                onClose = {
+                    passwordRecoveryViewModel.dismissRecovery()
+                    navController.popBackStack()
+                },
+                onRequestNewLink = {
+                    passwordRecoveryViewModel.dismissRecovery()
+
+                    navController.navigate("forgot_password") {
+                        popUpTo("reset_password") {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onDone = {
+                    passwordRecoveryViewModel.dismissRecovery()
+                    accountViewModel.refresh()
+
+                    navController.navigate("account") {
+                        popUpTo("homepage") {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
         composable(
             route = "edit_profile/{userId}",
             arguments = listOf(
@@ -368,6 +481,7 @@ fun AppNavigation(
                 },
                 onSaved = {
                     accountViewModel.refresh()
+                    feedViewModel.refresh()
 
                     if (
                         navController.currentDestination?.route ==
@@ -378,6 +492,7 @@ fun AppNavigation(
                 },
                 onAvatarSaved = {
                     accountViewModel.refresh()
+                    feedViewModel.refresh()
                 }
             )
         }
@@ -424,13 +539,30 @@ fun AppNavigation(
                 longitude in -180.0..180.0
             ) {
                 ReportMapPage(
+                    reporter = laporan.reporter,
                     latitude = latitude,
                     longitude = longitude,
                     title = laporan.title,
                     locationName = laporan.location,
                     tags = laporan.tags,
                     timestamp = laporan.createdAt ?: laporan.timestamp,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onOpenReport = {
+                        val previousEntry = navController.previousBackStackEntry
+
+                        val previousIsSameReport =
+                            previousEntry?.destination?.route == "detail/{idLaporan}" &&
+                                    previousEntry.arguments?.getInt("idLaporan") ==
+                                    laporan.idLaporan
+
+                        if (previousIsSameReport) {
+                            navController.popBackStack()
+                        } else {
+                            navController.navigate("detail/${laporan.idLaporan}") {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
                 )
             } else {
                 ReportLocationUnavailablePage(
@@ -439,14 +571,23 @@ fun AppNavigation(
             }
         }
 
-        composable("reports_map") {
+        composable(
+            "reports_map") {
             ReportsMapPage(
                 reports = feedViewModel.laporanList,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onOpenReport = { reportId ->
+                    navController.navigate("detail/$reportId") {
+                        launchSingleTop = true
+                    }
+                }
             )
         }
 
-        composable("pick_report_location") { backStackEntry ->
+        composable(
+            "pick_report_location") { backStackEntry ->
             val formEntry = remember(backStackEntry) {
                 navController.getBackStackEntry("add_laporan")
             }
@@ -476,6 +617,67 @@ fun AppNavigation(
                     navController.popBackStack()
                 }
             )
+        }
+    }
+
+    LaunchedEffect(authState, recoveryState, currentRoute) {
+        // Tautan reset password mendapat prioritas.
+        if (recoveryState != PasswordRecoveryState.Idle) {
+            if (currentRoute != null && currentRoute != "reset_password") {
+                navController.navigate("reset_password") {
+                    launchSingleTop = true
+                }
+            }
+            return@LaunchedEffect
+        }
+
+        if (
+            authState == AuthState.SignedOut &&
+            currentRoute == "manage_account"
+        ) {
+            navController.navigate("auth_introduction") {
+                popUpTo(navController.graph.id) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
+            return@LaunchedEffect
+        }
+
+        if (currentRoute == "session_gate") {
+            val destination = when (val state = authState) {
+                AuthState.Initializing -> null
+                AuthState.SignedOut -> "auth_introduction"
+                is AuthState.SignedIn -> "homepage"
+
+                is AuthState.SessionUnavailable -> {
+                    if (state.userId != null) {
+                        "homepage"
+                    } else {
+                        "auth_introduction"
+                    }
+                }
+            }
+
+            if (destination != null) {
+                navController.navigate(destination) {
+                    popUpTo("session_gate") {
+                        inclusive = true
+                    }
+                    launchSingleTop = true
+                }
+            }
+        } else if (
+            authState is AuthState.SignedIn &&
+            currentRoute in setOf("auth", "auth_introduction")
+        ) {
+            // Setelah berhasil masuk, bersihkan halaman auth.
+            navController.navigate("homepage") {
+                popUpTo(navController.graph.id) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
         }
     }
 }

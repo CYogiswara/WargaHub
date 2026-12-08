@@ -17,7 +17,11 @@ import org.umn.wargahub.util.ReportsMapView
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportsMapPage(reports: List<LaporanItem>, onBackClick: () -> Unit) {
+fun ReportsMapPage(
+    reports: List<LaporanItem>,
+    onBackClick: () -> Unit,
+    onOpenReport: (Int) -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -30,6 +34,12 @@ fun ReportsMapPage(reports: List<LaporanItem>, onBackClick: () -> Unit) {
             )
         }
     ) { padding ->
-        ReportsMapView(reports, modifier = Modifier.fillMaxSize().padding(padding))
+        ReportsMapView(
+            reports = reports,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            onOpenReport = onOpenReport
+        )
     }
 }

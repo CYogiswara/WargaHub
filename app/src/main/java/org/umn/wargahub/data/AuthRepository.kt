@@ -12,6 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.umn.wargahub.configs.AUTH_REDIRECT_URL
 import io.github.jan.supabase.auth.SignOutScope
+import org.umn.wargahub.configs.PASSWORD_RESET_REDIRECT_URL
 
 class AuthRepository(
     private val client: SupabaseClient = supabase
@@ -87,5 +88,60 @@ class AuthRepository(
 
     suspend fun signOut() {
         client.auth.signOut(scope = SignOutScope.LOCAL)
+    }
+
+    suspend fun requestPasswordReset(email: String) {
+        val normalizedEmail = email.trim()
+
+        require(normalizedEmail.isNotBlank()) {
+            "Email tidak boleh kosong."
+        }
+
+        client.auth.resetPasswordForEmail(
+            email = normalizedEmail,
+            redirectUrl = PASSWORD_RESET_REDIRECT_URL
+        )
+    }
+
+    suspend fun verifyPasswordRecovery(code: String): String {
+        require(code.isNotBlank()) {
+            "Kode pemulihan tidak tersedia."
+        }
+
+        client.auth.awaitInitialization()
+
+        val session = client.auth.exchangeCodeForSession(code)
+
+        val userId = session.user?.id?.takeIf { it.isNotBlank() }
+            ?: error("Identitas akun pemulihan tidak tersedia.")
+
+        check(client.auth.currentUserOrNull()?.id == userId) {
+            "Sesi pemulihan tidak sesuai."
+        }
+
+        return userId
+    }
+
+    suspend fun updateRecoveredPassword(
+        expectedUserId: String,
+        newPassword: String
+    ) {
+        require(expectedUserId.isNotBlank()) {
+            "Identitas akun pemulihan tidak tersedia."
+        }
+
+        require(newPassword.isNotEmpty()) {
+            "Password tidak boleh kosong."
+        }
+
+        client.auth.awaitInitialization()
+
+        check(client.auth.currentUserOrNull()?.id == expectedUserId) {
+            "Sesi pemulihan sudah berubah. Minta tautan pemulihan baru."
+        }
+
+        client.auth.updateUser {
+            password = newPassword
+        }
     }
 }

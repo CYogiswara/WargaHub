@@ -8,16 +8,23 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import io.github.jan.supabase.storage.storage
 import org.umn.wargahub.configs.PROFILE_AVATAR_BUCKET
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import org.umn.wargahub.BuildConfig
+import org.umn.wargahub.data.local.CachedUserProfileDao
+import org.umn.wargahub.data.local.toCachedUserProfile
+import org.umn.wargahub.data.local.toUserProfile
 
 class ProfileRepository(
-    private val client: SupabaseClient = supabase
+    private val client: SupabaseClient = supabase,
+    private val cacheDao: CachedUserProfileDao? = null
 ) {
     suspend fun fetchProfile(userId: String): UserProfile? {
         require(userId.isNotBlank()) {
             "ID akun tidak boleh kosong."
         }
 
-        return client.from("profiles")
+        val profile = client.from("profiles")
             .select {
                 filter {
                     eq("id", userId)
@@ -25,6 +32,9 @@ class ProfileRepository(
             }
             .decodeList<UserProfile>()
             .singleOrNull()
+
+        cacheProfile(userId, profile)
+        return profile
     }
 
     suspend fun updateProfile(
@@ -55,7 +65,7 @@ class ProfileRepository(
             put("location", location.trim().takeIf { it.isNotEmpty() })
         }
 
-        return client.from("profiles")
+        val updatedProfile = client.from("profiles")
             .update(changes) {
                 filter {
                     eq("id", userId)
@@ -64,6 +74,9 @@ class ProfileRepository(
             }
             .decodeSingleOrNull<UserProfile>()
             ?: error("Profil tidak ditemukan atau perubahan tidak diizinkan.")
+
+        cacheProfile(userId, updatedProfile)
+        return updatedProfile
     }
 
     suspend fun updateAvatar(
@@ -108,7 +121,7 @@ class ProfileRepository(
             put("avatar_url", expectedUrl)
         }
 
-        return client.from("profiles")
+        val updatedProfile = client.from("profiles")
             .update(changes) {
                 filter {
                     eq("id", userId)
@@ -117,5 +130,75 @@ class ProfileRepository(
             }
             .decodeSingleOrNull<UserProfile>()
             ?: error("Profil tidak ditemukan atau perubahan avatar tidak diizinkan.")
+
+        cacheProfile(userId, updatedProfile)
+        return updatedProfile
+    }
+
+    suspend fun fetchProfiles(
+        userIds: Collection<String>
+    ): Map<String, UserProfile> {
+        val uniqueIds = userIds
+            .filter { it.isNotBlank() }
+            .distinct()
+
+        if (uniqueIds.isEmpty()) return emptyMap()
+
+        val profiles = mutableMapOf<String, UserProfile>()
+
+        for (batch in uniqueIds.chunked(50)) {
+            val result = client.from("profiles")
+                .select {
+                    filter {
+                        isIn("id", batch)
+                    }
+                }
+                .decodeList<UserProfile>()
+
+            for (profile in result) {
+                profiles[profile.id] = profile
+            }
+        }
+
+        return profiles
+    }
+
+    suspend fun getCachedProfile(userId: String): UserProfile? {
+        require(userId.isNotBlank()) {
+            "ID akun tidak boleh kosong."
+        }
+
+        return cacheDao
+            ?.findByUserId(userId)
+            ?.toUserProfile()
+    }
+
+    private suspend fun cacheProfile(
+        userId: String,
+        profile: UserProfile?
+    ) {
+        val dao = cacheDao ?: return
+
+        try {
+            if (profile == null) {
+                dao.deleteByUserId(userId)
+            } else {
+                check(profile.id == userId) {
+                    "Pemilik profil tidak sesuai dengan cache."
+                }
+
+                dao.upsert(profile.toCachedUserProfile())
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (BuildConfig.DEBUG) {
+                Log.w(
+                    "WargaHubProfileCache",
+                    "Cache profil belum berhasil diperbarui.",
+                    e
+                )
+            }
+        }
     }
 }

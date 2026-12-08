@@ -19,16 +19,23 @@ import androidx.compose.ui.unit.dp
 import org.umn.wargahub.data.AuthState
 import org.umn.wargahub.ui.theme.PillShape
 import org.umn.wargahub.viewmodels.AuthViewModel
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.ui.text.input.VisualTransformation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthPage(
     viewModel: AuthViewModel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onForgotPassword: () -> Unit
 ) {
     val form by viewModel.formState.collectAsState()
     val authState by viewModel.authState.collectAsState()
     val focusManager = LocalFocusManager.current
+    var passwordVisible by remember(form.isRegistering) {
+        mutableStateOf(false)
+    }
 
     val isSignedIn = authState is AuthState.SignedIn
     val canSubmit = !form.isLoading &&
@@ -64,21 +71,36 @@ fun AuthPage(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = "WargaHub",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Column(
+                modifier = Modifier.padding(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "WargaHub",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
 
-            Text(
-                text = if (form.isRegistering) {
-                    "Buat akun untuk ikut berbagi informasi lingkungan."
-                } else {
-                    "Masuk untuk melanjutkan kontribusimu."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+                Text(
+                    text = if (form.isRegistering) {
+                        "Bergabung dengan lingkunganmu"
+                    } else {
+                        "Selamat datang kembali"
+                    },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    text = if (form.isRegistering) {
+                        "Buat akun untuk melaporkan kejadian dan berbagi informasi di sekitarmu."
+                    } else {
+                        "Masuk untuk membuat laporan dan mengelola akunmu."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             if (form.isRegistering) {
                 OutlinedTextField(
@@ -134,7 +156,31 @@ fun AuthPage(
                 label = { Text("Password") },
                 enabled = canSubmit,
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                trailingIcon = {
+                    IconButton(
+                        onClick = { passwordVisible = !passwordVisible },
+                        enabled = canSubmit
+                    ) {
+                        Icon(
+                            imageVector = if (passwordVisible) {
+                                Icons.Outlined.VisibilityOff
+                            } else {
+                                Icons.Outlined.Visibility
+                            },
+                            contentDescription = if (passwordVisible) {
+                                "Sembunyikan password"
+                            } else {
+                                "Tampilkan password"
+                            },
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 isError = form.passwordError != null,
                 supportingText = form.passwordError?.let { message ->
                     { Text(message) }
@@ -217,6 +263,16 @@ fun AuthPage(
                         else -> "Masuk"
                     }
                 )
+            }
+
+            if (!form.isRegistering && !isSignedIn) {
+                TextButton(
+                    onClick = onForgotPassword,
+                    enabled = canSubmit,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Lupa password?")
+                }
             }
 
             if (isSignedIn) {

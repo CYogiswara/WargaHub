@@ -16,8 +16,15 @@ import org.umn.wargahub.ui.theme.WargaHubTheme
 import android.content.Intent
 import io.github.jan.supabase.auth.handleDeeplinks
 import org.umn.wargahub.configs.supabase
+import androidx.lifecycle.ViewModelProvider
+import org.umn.wargahub.viewmodels.PasswordRecoveryViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val passwordRecoveryViewModel by lazy {
+        ViewModelProvider(this)[PasswordRecoveryViewModel::class.java]
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleAuthCallback(intent)
@@ -26,8 +33,9 @@ class MainActivity : ComponentActivity() {
             var themeMode by rememberSaveable { mutableStateOf(AppThemeMode.SYSTEM) }
             WargaHubTheme(themeMode = themeMode) {
                 AppNavigation(
+                    passwordRecoveryViewModel = passwordRecoveryViewModel,
                     currentThemeMode = themeMode,
-                    onThemeModeChange = { themeMode = it }
+                    onThemeModeChange = { themeMode = it },
                 )
             }
         }
@@ -43,12 +51,23 @@ class MainActivity : ComponentActivity() {
         val uri = callbackIntent?.data ?: return
 
         if (
-            callbackIntent.action == Intent.ACTION_VIEW &&
-            uri.scheme == "wargahub" &&
-            uri.host == "auth" &&
-            uri.path == "/callback"
-        ) {
-            supabase.handleDeeplinks(callbackIntent)
+            callbackIntent.action != Intent.ACTION_VIEW ||
+            uri.scheme != "wargahub" ||
+            uri.host != "auth"
+        ) return
+
+        when (uri.path) {
+            "/callback" -> {
+                supabase.handleDeeplinks(callbackIntent)
+            }
+
+            "/reset-password" -> {
+                passwordRecoveryViewModel.handleCallback(
+                    code = uri.getQueryParameter("code"),
+                    error = uri.getQueryParameter("error")
+                        ?: uri.getQueryParameter("error_code")
+                )
+            }
         }
     }
 }
@@ -57,7 +76,6 @@ class MainActivity : ComponentActivity() {
 fun HomePage() {
     HomePage(
         laporanList = emptyList(),
-        reporterList = emptyList(),
         currentRoute = "homepage",
         onNavigate = {},
         onLaporanClick = {}
