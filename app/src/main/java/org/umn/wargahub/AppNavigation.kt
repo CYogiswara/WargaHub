@@ -56,6 +56,8 @@ import org.umn.wargahub.data.AccountReportsRepository
 import org.umn.wargahub.Pages.EditProfilePage
 import org.umn.wargahub.viewmodels.EditProfileViewModel
 import org.umn.wargahub.data.AvatarRepository
+import org.umn.wargahub.Pages.EditLaporanPage
+import org.umn.wargahub.viewmodels.EditLaporanViewModel
 
 @Composable
 fun AppNavigation(
@@ -388,16 +390,103 @@ fun AppNavigation(
         ) { backStackEntry ->
             val idLaporan = backStackEntry.arguments?.getInt("idLaporan")
             val laporan = idLaporan?.let { feedViewModel.findById(it) }
+            val authState by authViewModel.authState.collectAsState()
+            val signedInUserId = (authState as? AuthState.SignedIn)?.userId
 
             if (laporan != null) {
+                // Hanya pemilik laporan online yang boleh edit/hapus.
+                val isOwner = signedInUserId != null && laporan.userId == signedInUserId
+
                 LaporanDetailPage(
                     laporan = laporan,
                     onBackClick = { navController.popBackStack() },
                     onViewOnMapClick = {
                         navController.navigate("report_map/${laporan.idLaporan}")
                     },
+                    isOwner = isOwner,
+                    isDeleting = feedViewModel.deletingId == laporan.idLaporan,
+                    deleteError = feedViewModel.deleteError,
+                    onEditClick = {
+                        navController.navigate("edit_laporan/${laporan.idLaporan}") {
+                            launchSingleTop = true
+                        }
+                    },
+                    onDeleteConfirm = {
+                        feedViewModel.deleteLaporan(laporan) {
+                            accountViewModel.refresh()
+                            Toast.makeText(context, R.string.report_deleted, Toast.LENGTH_SHORT).show()
+                            if (navController.currentDestination?.route == "detail/{idLaporan}") {
+                                navController.popBackStack()
+                            }
+                        }
+                    },
+                    onDeleteErrorShown = feedViewModel::clearDeleteError
                 )
             }
+        }
+
+        composable(
+            route = "edit_laporan/{idLaporan}",
+            arguments = listOf(navArgument("idLaporan") { type = NavType.IntType }),
+        ) { backStackEntry ->
+            val idLaporan = backStackEntry.arguments?.getInt("idLaporan")
+            val laporan = remember(idLaporan) {
+                idLaporan?.let { feedViewModel.findById(it) }
+            }
+            val signedInUserId = (authViewModel.authState.collectAsState().value as? AuthState.SignedIn)?.userId
+
+            // Laporan hilang dari feed atau bukan milik akun aktif: tutup halaman.
+            if (laporan == null || signedInUserId == null || laporan.userId != signedInUserId) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
+
+            val editViewModel = viewModel<EditLaporanViewModel>(
+                viewModelStoreOwner = backStackEntry
+            ) {
+                EditLaporanViewModel(laporan)
+            }
+
+            EditLaporanPage(
+                viewModel = editViewModel,
+                onBackClick = { navController.popBackStack() },
+                onPickLocation = {
+                    navController.navigate("pick_edit_location") {
+                        launchSingleTop = true
+                    }
+                },
+                onSaved = { updated ->
+                    feedViewModel.replaceLaporan(updated)
+                    accountViewModel.refresh()
+                    Toast.makeText(context, R.string.report_edit_saved, Toast.LENGTH_SHORT).show()
+                    if (navController.currentDestination?.route == "edit_laporan/{idLaporan}") {
+                        navController.popBackStack()
+                    }
+                }
+            )
+        }
+
+        composable("pick_edit_location") {
+            val editEntry = remember(it) {
+                navController.getBackStackEntry("edit_laporan/{idLaporan}")
+            }
+            val idLaporan = editEntry.arguments?.getInt("idLaporan")
+
+            val editViewModel = viewModel<EditLaporanViewModel>(
+                viewModelStoreOwner = editEntry
+            ) {
+                EditLaporanViewModel(requireNotNull(idLaporan?.let(feedViewModel::findById)))
+            }
+
+            LocationPickerPage(
+                initialLatitude = editViewModel.latitude,
+                initialLongitude = editViewModel.longitude,
+                onBackClick = { navController.popBackStack() },
+                onConfirm = { name, latitude, longitude ->
+                    editViewModel.updateIncidentLocation(name, latitude, longitude)
+                    navController.popBackStack()
+                }
+            )
         }
 
         composable(

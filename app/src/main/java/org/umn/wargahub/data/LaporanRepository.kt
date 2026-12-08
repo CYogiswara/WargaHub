@@ -16,6 +16,8 @@ import kotlinx.coroutines.withContext
 import org.umn.wargahub.configs.REPORT_MEDIA_BUCKET
 import java.io.File
 import io.github.jan.supabase.auth.auth
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 
 // Satu baris dari tabel `reports` saat dibaca (termasuk kolom yang diisi server).
 @Serializable
@@ -31,6 +33,17 @@ data class ReportRow(
     @SerialName("tags") val tags: List<String> = emptyList(),
     @SerialName("media_url") val mediaUrl: String? = null,
     @SerialName("media_type") val mediaType: String = "image",
+)
+
+// Kolom laporan yang boleh diubah pemiliknya. Foto tidak bisa diganti lewat edit.
+@Serializable
+data class ReportUpdate(
+    @SerialName("title") val title: String,
+    @SerialName("description") val description: String,
+    @SerialName("location_name") val locationName: String?,
+    @SerialName("latitude") val latitude: Double?,
+    @SerialName("longitude") val longitude: Double?,
+    @SerialName("tags") val tags: List<String>,
 )
 
 // Reporter sementara sampai autentikasi & tabel profil tersedia.
@@ -67,12 +80,82 @@ fun ReportRow.toLaporanItem(): LaporanItem = LaporanItem(
 )
 
 object LaporanRepository {
-    // Ambil semua laporan, terbaru lebih dulu.
     suspend fun fetchLaporan(): List<LaporanItem> =
         supabase.from(REPORTS_TABLE)
             .select { order("created_at", Order.DESCENDING) }
             .decodeList<ReportRow>()
             .map { it.toLaporanItem() }
+
+    suspend fun updateReport(id: Int, changes: ReportUpdate): LaporanItem {
+        val ownerId = requireSignedInUserId()
+
+        val updated = supabase.from(REPORTS_TABLE)
+            .update(changes) {
+                select()
+                filter {
+                    eq("id", id)
+                    eq("user_id", ownerId)
+                }
+            }
+            .decodeList<ReportRow>()
+
+        val row = updated.firstOrNull()
+            ?: throw IllegalStateException("Laporan tidak ditemukan atau bukan milik akun ini.")
+
+        return row.toLaporanItem()
+    }
+
+    suspend fun deleteReport(laporan: LaporanItem) {
+        val ownerId = requireSignedInUserId()
+
+        check(laporan.userId == ownerId) {
+            "Laporan ini bukan milik akun yang sedang masuk."
+        }
+
+        val deleted = supabase.from(REPORTS_TABLE)
+            .delete {
+                select()
+                filter {
+                    eq("id", laporan.idLaporan)
+                    eq("user_id", ownerId)
+                }
+            }
+            .decodeList<ReportRow>()
+
+        check(deleted.isNotEmpty()) {
+            "Laporan tidak ditemukan atau bukan milik akun ini."
+        }
+
+        val mediaPath = ownedMediaPath(ownerId, laporan.imgUrl) ?: return
+        try {
+            supabase.storage.from(REPORT_MEDIA_BUCKET).delete(mediaPath)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("LaporanRepository", "Foto laporan gagal dihapus: $mediaPath", e)
+        }
+    }
+
+    private suspend fun requireSignedInUserId(): String {
+        supabase.auth.awaitInitialization()
+        val userId = supabase.auth.currentUserOrNull()?.id
+        check(!userId.isNullOrBlank()) {
+            "Sesi akun belum tersedia. Silakan masuk terlebih dahulu."
+        }
+        return userId
+    }
+
+    private fun ownedMediaPath(ownerId: String, publicUrl: String): String? {
+        if (publicUrl.isBlank()) return null
+
+        val prefix = supabase.storage.from(REPORT_MEDIA_BUCKET).publicUrl("$ownerId/")
+        if (!publicUrl.startsWith(prefix)) return null
+
+        val fileName = publicUrl.removePrefix(prefix).substringBefore("?")
+        if (fileName.isBlank() || fileName.contains("/")) return null
+
+        return "$ownerId/$fileName"
+    }
 
     suspend fun sendPendingReport(laporan: PendingLaporan) {
         supabase.auth.awaitInitialization()
@@ -94,7 +177,6 @@ object LaporanRepository {
             )
         }
 
-        // Periksa kembali setelah proses upload foto.
         check(supabase.auth.currentUserOrNull()?.id == ownerId) {
             "Sesi akun berubah selama proses pengiriman."
         }
