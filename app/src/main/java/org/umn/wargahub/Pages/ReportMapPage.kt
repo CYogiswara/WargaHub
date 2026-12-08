@@ -44,6 +44,9 @@ import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import org.umn.wargahub.util.ReportMapInfoWindow
 import org.umn.wargahub.util.createReportMapInfoWindowView
 import org.umn.wargahub.util.openReportInGoogleMaps
+import org.umn.wargahub.data.Reporter
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 
 private const val MAP_STYLE_URL =
     "https://tiles.openfreemap.org/styles/liberty"
@@ -51,12 +54,14 @@ private const val MAP_STYLE_URL =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportMapPage(
+    reporter: Reporter,
     latitude: Double,
     longitude: Double,
     title: String,
     locationName: String,
     tags: List<String>,
     timestamp: String,
+    onOpenReport: () -> Unit,
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -69,6 +74,8 @@ fun ReportMapPage(
     ).filter { it.isNotBlank() }
         .joinToString("\n")
     val compositionContext = rememberCompositionContext()
+    val currentReporter by rememberUpdatedState(reporter)
+    val currentOnOpenReport by rememberUpdatedState(onOpenReport)
 
     val mapView = remember(context, latitude, longitude, title, reportMetadata, compositionContext) {
         MapLibre.getInstance(context)
@@ -92,12 +99,14 @@ fun ReportMapPage(
                                 lifecycleOwner, savedStateOwner
                             ) {
                                 ReportMapInfoWindow(
+                                    reporter = currentReporter,
                                     title = title,
                                     latitude = latitude,
                                     longitude = longitude,
                                     locationName = locationName,
                                     tags = tags,
                                     timestamp = timestamp,
+                                    onOpenReport = { currentOnOpenReport() },
                                     onOpenGoogleMaps = {
                                         openReportInGoogleMaps(context, latitude, longitude)
                                     }

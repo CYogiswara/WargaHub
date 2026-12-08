@@ -17,6 +17,8 @@ const val REPORTS_TABLE = "reports"
 const val REPORT_MEDIA_BUCKET = "report-media"
 const val PROFILE_AVATAR_BUCKET = "profile-avatars"
 const val AUTH_REDIRECT_URL = "wargahub://auth/callback"
+const val PASSWORD_RESET_REDIRECT_URL =
+    "wargahub://auth/reset-password"
 
 val supabase: SupabaseClient by lazy {
     createSupabaseClient(

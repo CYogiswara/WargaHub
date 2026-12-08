@@ -1,5 +1,6 @@
 package org.umn.wargahub.data
 
+import android.util.Log
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
@@ -16,7 +17,7 @@ import kotlinx.coroutines.withContext
 import org.umn.wargahub.configs.REPORT_MEDIA_BUCKET
 import java.io.File
 import io.github.jan.supabase.auth.auth
-import android.util.Log
+import org.umn.wargahub.BuildConfig
 import kotlinx.coroutines.CancellationException
 
 // Satu baris dari tabel `reports` saat dibaca (termasuk kolom yang diisi server).
@@ -35,7 +36,8 @@ data class ReportRow(
     @SerialName("media_type") val mediaType: String = "image",
 )
 
-// Kolom laporan yang boleh diubah pemiliknya. Foto tidak bisa diganti lewat edit.
+// Kolom laporan yang boleh diubah pemiliknya.
+// Foto tidak bisa diganti lewat edit.
 @Serializable
 data class ReportUpdate(
     @SerialName("title") val title: String,
@@ -46,7 +48,7 @@ data class ReportUpdate(
     @SerialName("tags") val tags: List<String>,
 )
 
-// Reporter sementara sampai autentikasi & tabel profil tersedia.
+// Tampilan umum ketika profil pembuat laporan tidak tersedia.
 val anonymousReporter = Reporter(
     idReporter = 0,
     pfpUrl = "",
@@ -62,29 +64,79 @@ private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.EN
 private fun formatTimestamp(raw: String): String =
     runCatching { OffsetDateTime.parse(raw).format(dateFormatter) }.getOrDefault(raw)
 
-fun ReportRow.toLaporanItem(): LaporanItem = LaporanItem(
-    idLaporan = id.toInt(),
-    title = title,
-    location = locationName.orEmpty(),
-    tags = tags,
-    imgUrl = mediaUrl.orEmpty(),
-    description = description,
-    isActive = true,
-    likes = 0,
-    timestamp = formatTimestamp(createdAt),
-    reporter = anonymousReporter,
-    userId = userId,
-    latitude = latitude,
-    longitude = longitude,
-    createdAt = createdAt
-)
+fun ReportRow.toLaporanItem(
+    profile: UserProfile? = null
+): LaporanItem {
+    val ownerProfile = profile?.takeIf {
+        it.id == userId
+    }
+
+    val reporter = if (ownerProfile != null) {
+        anonymousReporter.copy(
+            pfpUrl = ownerProfile.avatarUrl.orEmpty(),
+            username = ownerProfile.username
+                ?.takeIf { it.isNotBlank() }
+                ?: "warga",
+            displayName = ownerProfile.displayName,
+            domicile = ownerProfile.location.orEmpty()
+        )
+    } else {
+        anonymousReporter
+    }
+
+    return LaporanItem(
+        idLaporan = id.toInt(),
+        title = title,
+        location = locationName.orEmpty(),
+        tags = tags,
+        imgUrl = mediaUrl.orEmpty(),
+        description = description,
+        isActive = true,
+        likes = 0,
+        timestamp = formatTimestamp(createdAt),
+        reporter = reporter,
+        userId = userId,
+        latitude = latitude,
+        longitude = longitude,
+        createdAt = createdAt
+    )
+}
 
 object LaporanRepository {
-    suspend fun fetchLaporan(): List<LaporanItem> =
-        supabase.from(REPORTS_TABLE)
-            .select { order("created_at", Order.DESCENDING) }
+    // Ambil semua laporan, terbaru lebih dulu.
+    suspend fun fetchLaporan(): List<LaporanItem> {
+        val reports = supabase.from(REPORTS_TABLE)
+            .select {
+                order("created_at", Order.DESCENDING)
+                order("id", Order.DESCENDING)
+            }
             .decodeList<ReportRow>()
-            .map { it.toLaporanItem() }
+
+        val ownerIds = reports
+            .mapNotNull { it.userId }
+            .distinct()
+
+        val profiles: Map<String, UserProfile> = try {
+            ProfileRepository().fetchProfiles(ownerIds)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (BuildConfig.DEBUG) {
+                Log.w(
+                    "WargaHubProfiles",
+                    "Profil pembuat belum dapat dimuat.",
+                    e
+                )
+            }
+
+            emptyMap()
+        }
+
+        return reports.map { report ->
+            val profile = report.userId?.let { profiles[it] }
+            report.toLaporanItem(profile)
+        }
+    }
 
     suspend fun updateReport(id: Int, changes: ReportUpdate): LaporanItem {
         val ownerId = requireSignedInUserId()

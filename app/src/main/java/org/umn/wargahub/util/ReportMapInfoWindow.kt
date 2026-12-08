@@ -27,10 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.HorizontalDivider
+import org.umn.wargahub.data.Reporter
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReportMapInfoWindow(
+    reporter: Reporter,
     title: String,
     latitude: Double,
     longitude: Double,
@@ -38,6 +41,7 @@ fun ReportMapInfoWindow(
     tags: List<String>,
     timestamp: String,
     onOpenGoogleMaps: () -> Unit,
+    onOpenReport: (() -> Unit)? = null,
     showVotePlaceholder: Boolean = false
 ) {
 
@@ -60,6 +64,15 @@ fun ReportMapInfoWindow(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+
+                ReportAuthorHeader(
+                    reporter = reporter,
+                    avatarSize = 28.dp
+                )
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
 
                 Text(
                     text = title,
@@ -92,7 +105,14 @@ fun ReportMapInfoWindow(
                     }
                 }
 
-                ReportUploadTimeText(createdAt = timestamp, fallbackTimestamp = timestamp)
+                ReportUploadTimeText(
+                    createdAt = timestamp,
+                    fallbackTimestamp = timestamp
+                )
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
 
                 if (showVotePlaceholder) {
                     Row(
@@ -111,6 +131,19 @@ fun ReportMapInfoWindow(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Segera hadir", style = MaterialTheme.typography.labelMedium)
                         }
+                    }
+                }
+
+                if (onOpenReport != null) {
+                    OutlinedButton(
+                        onClick = onOpenReport,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.extraLarge
+                    ) {
+                        Text(
+                            text = "Buka laporan",
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
 

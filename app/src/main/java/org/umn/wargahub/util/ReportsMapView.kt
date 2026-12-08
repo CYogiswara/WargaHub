@@ -47,6 +47,9 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.umn.wargahub.data.LaporanItem
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.view.doOnPreDraw
+import android.graphics.PointF
 
 @Composable
 fun ReportsMapPreview(
@@ -82,7 +85,8 @@ fun ReportsMapPreview(
 fun ReportsMapView(
     reports: List<LaporanItem>,
     modifier: Modifier = Modifier,
-    interactive: Boolean = true
+    interactive: Boolean = true,
+    onOpenReport: ((Int) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -102,7 +106,9 @@ fun ReportsMapView(
     var loadFailed by remember { mutableStateOf(false) }
     var reportsAtLocation by remember { mutableStateOf<List<LaporanItem>>(emptyList()) }
     val currentInteractive by rememberUpdatedState(interactive)
+    val currentOnOpenReport by rememberUpdatedState(onOpenReport)
 
+    var selectedReportId by rememberSaveable { mutableStateOf<Int?>(null) }
     val mapView = remember(context, lifecycleOwner, savedStateOwner, compositionContext, interactive) {
         MapLibre.getInstance(context)
         MapView(context).apply {
@@ -121,11 +127,13 @@ fun ReportsMapView(
                             val report = reportsByMarker[marker.id] ?: return null
                             val lat = report.latitude ?: return null
                             val lng = report.longitude ?: return null
-                            return createReportMapInfoWindowView(
+                            selectedReportId = report.idLaporan
+                            val window = createReportMapInfoWindowView(
                                 context, map, marker, compositionContext,
                                 lifecycleOwner, savedStateOwner
                             ) {
                                 ReportMapInfoWindow(
+                                    reporter = report.reporter,
                                     title = report.title,
                                     latitude = lat,
                                     longitude = lng,
@@ -133,9 +141,37 @@ fun ReportsMapView(
                                     tags = report.tags,
                                     timestamp = report.createdAt ?: report.timestamp,
                                     onOpenGoogleMaps = { openReportInGoogleMaps(context, lat, lng) },
+                                    onOpenReport = currentOnOpenReport?.let { callback -> { callback(report.idLaporan) } },
                                     showVotePlaceholder = true
                                 )
                             }
+
+                            window.doOnPreDraw {
+                                if (
+                                    window.isAttachedToWindow &&
+                                    selectedReportId == report.idLaporan &&
+                                    mapSize.height > 0
+                                ) {
+                                    val markerPoint =
+                                        map.projection.toScreenLocation(marker.position)
+
+                                    val verticalOffset = mapSize.height * 0.20f
+
+                                    val cameraTarget = map.projection.fromScreenLocation(
+                                        PointF(
+                                            markerPoint.x,
+                                            markerPoint.y - verticalOffset
+                                        )
+                                    )
+
+                                    map.animateCamera(
+                                        CameraUpdateFactory.newLatLng(cameraTarget),
+                                        450
+                                    )
+                                }
+                            }
+
+                            return window
                         }
                     })
                 }
@@ -156,6 +192,12 @@ fun ReportsMapView(
                         }
                     }
                 }
+
+                map.addOnMapClickListener {
+                    selectedReportId = null
+                    false
+                }
+
                 map.setStyle("https://tiles.openfreemap.org/styles/liberty") {
                     loadFailed = false
                     loadedMap = map
@@ -167,6 +209,13 @@ fun ReportsMapView(
     var hasFramedReports by remember(mapView) { mutableStateOf(false) }
     LaunchedEffect(loadedMap, locatedReports, mapSize) {
         val map = loadedMap ?: return@LaunchedEffect
+
+        if (mapSize.width <= 0 || mapSize.height <= 0) {
+            return@LaunchedEffect
+        }
+
+        val reportIdToRestore = selectedReportId
+
         reportsAtLocation = emptyList()
         map.clear()
         reportsByMarker.clear()
@@ -195,6 +244,16 @@ fun ReportsMapView(
                 map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, padding))
             }
             hasFramedReports = true
+
+            if (interactive && reportIdToRestore != null) {
+                val selectedMarker = map.markers.firstOrNull { marker ->
+                    reportsByMarker[marker.id]?.idLaporan == reportIdToRestore
+                }
+
+                if (selectedMarker != null) {
+                    map.selectMarker(selectedMarker)
+                }
+            }
         }
     }
 

@@ -59,11 +59,19 @@ fun AccountPage(
                 },
                 actions = {
                     TextButton(
-                        onClick = { onNavigate("auth") },
+                        onClick = {
+                            onNavigate(
+                                if (uiState.userId != null) {
+                                    "manage_account"
+                                } else {
+                                    "auth_introduction"
+                                }
+                            )
+                        },
                         enabled = !uiState.isInitializing
                     ) {
                         Text(
-                            if (uiState.userId != null) "Kelola sesi"
+                            if (uiState.userId != null) "Kelola akun"
                             else "Masuk"
                         )
                     }
@@ -162,6 +170,16 @@ fun AccountPage(
 
                     item(key = "identity") {
                         AccountIdentity(profile)
+                    }
+
+                    if (uiState.isProfileFromCache) {
+                        item(key = "profile-cache-label") {
+                            Text(
+                                text = "Profil tersimpan di perangkat",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     item(key = "edit-profile") {

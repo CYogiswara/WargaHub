@@ -28,7 +28,8 @@ data class AccountUiState(
     val errorMessage: String? = null,
     val isReportsLoading: Boolean = false,
     val reportsSummary: AccountReportsSummary? = null,
-    val reportsErrorMessage: String? = null
+    val reportsErrorMessage: String? = null,
+    val isProfileFromCache: Boolean = false
 )
 
 class AccountViewModel(
@@ -70,18 +71,35 @@ class AccountViewModel(
                     }
 
                     is AuthState.SessionUnavailable -> {
+                        val userId = session.userId
                         val previous = _uiState.value
 
+                        val previousProfile = previous.profile
+                            ?.takeIf { it.id == userId }
+
                         _uiState.value = AccountUiState(
-                            userId = session.userId,
+                            userId = userId,
                             isInitializing = false,
-                            profile = previous.profile
-                                ?.takeIf { it.id == session.userId },
+                            isLoading = userId != null && previousProfile == null,
+                            profile = previousProfile,
+                            isProfileFromCache = previousProfile != null,
                             reportsSummary = previous.reportsSummary
-                                ?.takeIf { it.userId == session.userId },
+                                ?.takeIf { it.userId == userId },
                             errorMessage =
                                 "Sesi belum tersedia. Periksa koneksi internet."
                         )
+
+                        if (userId != null && previousProfile == null) {
+                            val cachedProfile = readCachedProfile(userId)
+
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    profile = cachedProfile,
+                                    isProfileFromCache = cachedProfile != null
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -106,6 +124,17 @@ class AccountViewModel(
         )
 
         launch {
+            val cachedProfile = readCachedProfile(userId)
+
+            if (cachedProfile != null) {
+                _uiState.update {
+                    it.copy(
+                        profile = cachedProfile,
+                        isProfileFromCache = true
+                    )
+                }
+            }
+
             try {
                 val profile = repository.fetchProfile(userId)
 
@@ -113,6 +142,7 @@ class AccountViewModel(
                     it.copy(
                         isLoading = false,
                         profile = profile,
+                        isProfileFromCache = false,
                         errorMessage = if (profile == null) {
                             "Profil akun belum ditemukan."
                         } else {
@@ -126,8 +156,12 @@ class AccountViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage =
+                        isProfileFromCache = it.profile != null,
+                        errorMessage = if (it.profile != null) {
+                            "Menampilkan profil tersimpan. Profil terbaru belum dapat dimuat."
+                        } else {
                             "Gagal memuat profil. Periksa koneksi dan coba lagi."
+                        }
                     )
                 }
             }
@@ -155,6 +189,16 @@ class AccountViewModel(
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun readCachedProfile(userId: String): UserProfile? {
+        return try {
+            repository.getCachedProfile(userId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
     }
 }

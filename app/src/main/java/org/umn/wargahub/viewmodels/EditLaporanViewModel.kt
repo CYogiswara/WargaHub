@@ -10,6 +10,8 @@ import kotlinx.coroutines.launch
 import org.umn.wargahub.data.LaporanItem
 import org.umn.wargahub.data.LaporanRepository
 import org.umn.wargahub.data.ReportUpdate
+import android.util.Log
+import org.umn.wargahub.BuildConfig
 
 class EditLaporanViewModel(
     val original: LaporanItem
@@ -85,10 +87,23 @@ class EditLaporanViewModel(
 
         viewModelScope.launch {
             val updated = try {
-                LaporanRepository.updateReport(original.idLaporan, changes)
+                val saved = LaporanRepository.updateReport(
+                    original.idLaporan,
+                    changes
+                )
+
+                if (saved.userId == original.userId) {
+                    saved.copy(reporter = original.reporter)
+                } else {
+                    saved
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (BuildConfig.DEBUG) {
+                    Log.e("WargaHubEdit", "Gagal menyimpan laporan", e)
+                }
+
                 saveError = "Gagal menyimpan perubahan: ${e.message}"
                 return@launch
             } finally {

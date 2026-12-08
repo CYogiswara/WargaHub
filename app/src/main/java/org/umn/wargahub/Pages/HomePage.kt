@@ -28,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.umn.wargahub.R
 import org.umn.wargahub.data.LaporanItem
-import org.umn.wargahub.data.Reporter
 import org.umn.wargahub.ui.theme.AppThemeMode
 import org.umn.wargahub.util.CustomBottomNavigationBar
 import org.umn.wargahub.util.LaporanCard
@@ -62,12 +61,11 @@ private fun getTimeOfDayIcon(): ImageVector {
 @Composable
 fun HomePage(
     laporanList: List<LaporanItem>,
-    reporterList: List<Reporter>,
     isLoading: Boolean = false,
     errorMessage: String? = null,
     onRefresh: () -> Unit = {},
     currentRoute: String = "homepage",
-    username: String? = "User",
+    username: String? = null,
     currentThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
     onThemeModeChange: (AppThemeMode) -> Unit = {},
     onNavigate: (String) -> Unit,
@@ -94,8 +92,15 @@ fun HomePage(
         }
     }
 
-    val displayUsername = username?.takeIf { it.isNotBlank() } ?: "User"
-    val greetingText = "${getGreetingPrefix()}, $displayUsername"
+    val displayName = username
+        ?.trim()
+        ?.split(Regex("\\s+"))
+        ?.firstOrNull { it.isNotBlank() && it.length <= 6 }
+    val greetingText = if (displayName != null) {
+        "${getGreetingPrefix()}, $displayName"
+    } else {
+        "${getGreetingPrefix()}, Warga!"
+    }
 
     val newestReportId = filteredList.firstOrNull()?.idLaporan
     var lastTopReportId by rememberSaveable(selectedTag) {

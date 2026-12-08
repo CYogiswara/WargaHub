@@ -10,14 +10,20 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [PendingLaporan::class],
-    version = 2,
+    entities = [
+        PendingLaporan::class,
+        CachedUserProfile::class
+    ],
+    version = 3,
     exportSchema = true
 )
+
+
 @TypeConverters(PendingLaporanConverters::class)
 abstract class WargaHubDatabase : RoomDatabase() {
 
     abstract fun pendingLaporanDao(): PendingLaporanDao
+    abstract fun cachedUserProfileDao(): CachedUserProfileDao
 
     companion object {
 
@@ -25,6 +31,24 @@ abstract class WargaHubDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "ALTER TABLE pending_laporan ADD COLUMN userId TEXT"
+                )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+            CREATE TABLE IF NOT EXISTS cached_user_profiles (
+                id TEXT NOT NULL,
+                displayName TEXT NOT NULL,
+                username TEXT,
+                location TEXT,
+                avatarUrl TEXT,
+                cachedAt INTEGER NOT NULL,
+                PRIMARY KEY(id)
+            )
+            """.trimIndent()
                 )
             }
         }
@@ -39,7 +63,7 @@ abstract class WargaHubDatabase : RoomDatabase() {
                     WargaHubDatabase::class.java,
                     "wargahub.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }
