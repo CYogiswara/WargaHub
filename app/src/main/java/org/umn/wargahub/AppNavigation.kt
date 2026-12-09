@@ -295,6 +295,10 @@ fun AppNavigation(
                 currentThemeMode = currentThemeMode,
                 onThemeModeChange = onThemeModeChange,
                 username = activeDisplayName,
+                likedReportIds = feedViewModel.likedReportIds,
+                onLikeClick = { idLaporan ->
+                    feedViewModel.toggleLike(idLaporan, activeUserId)
+                },
                 onNavigate = { route -> navController.navigate(route) },
                 onLaporanClick = { idLaporan ->
                     navController.navigate("detail/$idLaporan")
@@ -355,6 +359,8 @@ fun AppNavigation(
             LaporanPage(
                 currentRoute = "laporan",
                 currentUserId = currentUserId,
+                isLoading = feedViewModel.isLoading,
+                onRefresh = { feedViewModel.refresh() },
                 onNavigate = { route -> navController.navigate(route) },
                 userLaporanList = feedViewModel.laporanList,
                 onLaporanClick = { idLaporan ->
@@ -376,6 +382,8 @@ fun AppNavigation(
         ) {
             ExplorePage(
                 laporanList = feedViewModel.laporanList,
+                isLoading = feedViewModel.isLoading,
+                onRefresh = { feedViewModel.refresh() },
                 currentRoute = "explore",
                 onNavigate = { route -> navController.navigate(route) },
                 onLaporanClick = { id -> navController.navigate("detail/$id") },
@@ -396,6 +404,10 @@ fun AppNavigation(
                 onNavigate = { route -> navController.navigate(route) },
                 uiState = accountState,
                 onRetry = accountViewModel::refresh,
+                onRefresh = {
+                    accountViewModel.refresh()
+                    feedViewModel.refresh()
+                },
                 onEditProfile = {
                     val userId = (authViewModel.authState.value as? AuthState.SignedIn)
                         ?.userId
@@ -511,6 +523,8 @@ fun AppNavigation(
             if (laporan != null) {
                 // Hanya pemilik laporan online yang boleh edit/hapus.
                 val isOwner = signedInUserId != null && laporan.userId == signedInUserId
+                val isLiked = (signedInUserId != null && laporan.likedBy.contains(signedInUserId)) ||
+                        feedViewModel.likedReportIds.contains(laporan.idLaporan)
 
                 LaporanDetailPage(
                     laporan = laporan,
@@ -521,6 +535,10 @@ fun AppNavigation(
                     isOwner = isOwner,
                     isDeleting = feedViewModel.deletingId == laporan.idLaporan,
                     deleteError = feedViewModel.deleteError,
+                    isLiked = isLiked,
+                    onLikeClick = {
+                        feedViewModel.toggleLike(laporan.idLaporan, signedInUserId)
+                    },
                     onEditClick = {
                         navController.navigate("edit_laporan/${laporan.idLaporan}") {
                             launchSingleTop = true

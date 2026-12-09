@@ -17,8 +17,10 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import org.umn.wargahub.R
@@ -47,12 +49,14 @@ fun EditLaporanPage(
     }
 
     Scaffold(
+        modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.report_edit_title),
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 },
                 navigationIcon = {
@@ -76,8 +80,9 @@ fun EditLaporanPage(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             // ── Foto (hanya ditampilkan, tidak bisa diganti) ─────────
             if (viewModel.original.imgUrl.isNotBlank()) {
@@ -99,10 +104,10 @@ fun EditLaporanPage(
                 color = MaterialTheme.colorScheme.outline
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── 1. Title ─────────────────────────────────────────────
-            FieldLabel("Title")
+            FieldLabel("Title", labelSpacer = 6.dp)
             EditTextField(
                 value = viewModel.title,
                 onValueChange = {
@@ -116,10 +121,10 @@ fun EditLaporanPage(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── 2. Incident Location ─────────────────────────────────
-            FieldLabel("Incident Location")
+            FieldLabel("Incident Location", labelSpacer = 8.dp)
             IncidentLocationSelector(
                 locationValue = viewModel.location,
                 errorMessage = viewModel.locationError,
@@ -129,13 +134,26 @@ fun EditLaporanPage(
                 }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── 3. Tags ──────────────────────────────────────────────
-            FieldLabel("Select Tags (Multi-select)")
+            Text(
+                text = "Select Tags",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "Choose categories that best describe the situation",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 tagOptions.forEach { tag ->
                     ReportTagFilter(
@@ -146,10 +164,10 @@ fun EditLaporanPage(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── 4. Description ───────────────────────────────────────
-            FieldLabel("Detailed Description")
+            FieldLabel("Detailed Description", labelSpacer = 6.dp)
             EditTextField(
                 value = viewModel.description,
                 onValueChange = {
@@ -165,7 +183,7 @@ fun EditLaporanPage(
                     .heightIn(min = 110.dp)
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Edit hanya bisa dilakukan saat online.
             if (isOnline != true) {
@@ -218,13 +236,14 @@ fun EditLaporanPage(
 }
 
 @Composable
-private fun FieldLabel(text: String) {
+private fun FieldLabel(text: String, labelSpacer: Dp = 6.dp) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface
     )
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(labelSpacer))
 }
 
 @Composable

@@ -24,5 +24,6 @@ data class LaporanItem(
     val userId: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
-    val createdAt: String? = null
+    val createdAt: String? = null,
+    val likedBy: List<String> = emptyList()
 )

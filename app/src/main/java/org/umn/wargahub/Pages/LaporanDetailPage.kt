@@ -64,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 
+import org.umn.wargahub.util.LikeButton
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LaporanDetailPage(
@@ -73,6 +75,8 @@ fun LaporanDetailPage(
     isOwner: Boolean = false,
     isDeleting: Boolean = false,
     deleteError: String? = null,
+    isLiked: Boolean = false,
+    onLikeClick: () -> Unit = {},
     onEditClick: () -> Unit = {},
     onDeleteConfirm: () -> Unit = {},
     onDeleteErrorShown: () -> Unit = {}
@@ -256,28 +260,11 @@ fun LaporanDetailPage(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = MaterialTheme.shapes.large
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ThumbUp,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "${laporan.likes} Votes",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
-                    }
+                    LikeButton(
+                        likesCount = laporan.likes,
+                        isLiked = isLiked,
+                        onLikeClick = onLikeClick
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
