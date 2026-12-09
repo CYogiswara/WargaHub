@@ -30,6 +30,8 @@ import org.umn.wargahub.util.ReportUploadTimeText
 import java.util.Locale
 import org.umn.wargahub.util.ProfileAvatar
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountPage(
@@ -37,6 +39,7 @@ fun AccountPage(
     onNavigate: (String) -> Unit,
     uiState: AccountUiState,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit = onRetry,
     onEditProfile: () -> Unit
 ) {
     val profile = uiState.profile
@@ -114,16 +117,21 @@ fun AccountPage(
             CustomBottomNavigationBar(currentRoute, onNavigate)
         }
     ) { padding ->
-        LazyColumn(
+        PullToRefreshBox(
+            isRefreshing = uiState.isLoading || uiState.isReportsLoading,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(
-                horizontal = 20.dp,
-                vertical = 16.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(padding)
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    horizontal = 20.dp,
+                    vertical = 16.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             when {
                 uiState.isInitializing -> {
                     item {
@@ -299,6 +307,7 @@ fun AccountPage(
         }
     }
 }
+}
 
 @Composable
 private fun AccountIdentity(profile: UserProfile) {
@@ -385,7 +394,11 @@ private fun AccountContributions(summary: AccountReportsSummary) {
                 )
 
                 AccountStat(
-                    value = "—",
+                    value = String.format(
+                        Locale.forLanguageTag("id-ID"),
+                        "%,d",
+                        summary.totalLikes
+                    ),
                     label = "Vote diterima",
                     icon = Icons.Outlined.ThumbUp,
                     modifier = Modifier.weight(1f)

@@ -11,8 +11,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -24,7 +26,7 @@ import org.umn.wargahub.util.ReportTagFilter
 import org.umn.wargahub.util.UploadMediaBox
 import org.umn.wargahub.util.rememberInternetConnectionState
 import org.umn.wargahub.viewmodels.InputFormViewmodel
-import androidx.compose.ui.platform.LocalContext
+
 // Daftar tag yang bisa dipilih saat membuat atau mengedit laporan.
 internal val REPORT_TAGS = listOf("Trend", "Lost Items", "Traffic", "Accident", "Crime", "Weather", "Event")
 
@@ -45,7 +47,8 @@ fun AddLaporanScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.report_create_title),
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 },
                 navigationIcon = {
@@ -70,21 +73,22 @@ fun AddLaporanScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
 
-            // ── Upload media box (refactored to util/PhotoSelection.kt) ──────────
+            // ── Upload media box ─────────────────────────────
             UploadMediaBox(
                 selectedImageUri = viewModel.selectedImageUri,
                 onImageSelected = { uri -> viewModel.selectedImageUri = uri }
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── 1. Title ──────────────────────────────────────
             Text(
                 text = "Title",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -124,15 +128,16 @@ fun AddLaporanScreen(
                 singleLine = true
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── 2. Incident Location ──────────────────────────
             Text(
                 text = "Incident Location",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             IncidentLocationSelector(
                 locationValue = viewModel.location,
                 errorMessage = viewModel.locationError,
@@ -147,19 +152,26 @@ fun AddLaporanScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── 3. Select Tags ────────────────────────────────
             Text(
-                text = "Select Tags (Multi-select)",
+                text = "Select Tags",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "Choose categories that best describe the situation",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 REPORT_TAGS.forEach { tag ->
                     ReportTagFilter(
@@ -170,12 +182,13 @@ fun AddLaporanScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── 4. Detailed Description ───────────────────────
             Text(
                 text = "Detailed Description",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -216,14 +229,14 @@ fun AddLaporanScreen(
                 )
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             val isOnline by rememberInternetConnectionState()
             ReportConnectionBanner(isOnline = isOnline)
             Spacer(modifier = Modifier.height(12.dp))
 
             Button(
-                onClick = { viewModel.submit(context,onSuccess = onLaporanSaved) },
+                onClick = { viewModel.submit(context, onSuccess = onLaporanSaved) },
                 enabled = !viewModel.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -65,6 +65,7 @@ import org.umn.wargahub.util.ReportConnectionBanner
 import androidx.compose.ui.platform.LocalContext
 import androidx.work.WorkInfo
 import org.umn.wargahub.sync.PendingReportSyncScheduler
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import org.umn.wargahub.util.rememberInternetConnectionState
 import org.umn.wargahub.viewmodels.LaporanViewModel
 import java.util.concurrent.TimeUnit
@@ -78,6 +79,8 @@ fun LaporanPage(
     onLaporanClick: (Int) -> Unit = {},
     userLaporanList: List<LaporanItem> = emptyList(),
     currentUserId: String? = null,
+    isLoading: Boolean = false,
+    onRefresh: () -> Unit = {},
     viewModel: LaporanViewModel,
     onSyncRequested: (String) -> Unit
 ) {
@@ -141,80 +144,86 @@ fun LaporanPage(
             )
         }
     ) { padding ->
-        Column(
+        PullToRefreshBox(
+            isRefreshing = isLoading,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // ── Tab Row ──────────────────────────────────────
-             TabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                indicator = { tabPositions ->
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        height = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                },
-                divider = {
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-                    )
-                }
+            Column(
+                modifier = Modifier.fillMaxSize()
             ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selectedTabIndex == index) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selectedTabIndex == index)
-                                    MaterialTheme.colorScheme.onSurface
-                                else
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // ── Content Tab ──────────────────────────────────
-            when (selectedTabIndex) {
-                0 -> {
-                    ReportConnectionBanner(
-                        isOnline = isOnline,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                    )
-                    val error = uiState.errorMessage
-                    if (error != null) {
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(16.dp)
+                // ── Tab Row ──────────────────────────────────────
+                 TabRow(
+                    selectedTabIndex = selectedTabIndex,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    indicator = { tabPositions ->
+                        TabRowDefaults.SecondaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                            height = 2.dp,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                    } else {
-                        LaporanPendingTab(
-                            pendingList = myPendingReports,
-                            isOffline = isOnline == false,
-                            onSync = { laporan -> onSyncRequested(laporan.submissionId) }
+                    },
+                    divider = {
+                        Spacer(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                        )
+                    }
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTabIndex == index,
+                            onClick = { selectedTabIndex = index },
+                            text = {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (selectedTabIndex == index) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (selectedTabIndex == index)
+                                        MaterialTheme.colorScheme.onSurface
+                                    else
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         )
                     }
                 }
-                1 -> LaporanKamuTab(
-                    userLaporanList = userLaporanList,
-                    currentUserId = currentUserId,
-                    onLaporanClick = onLaporanClick
-                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // ── Content Tab ──────────────────────────────────
+                when (selectedTabIndex) {
+                    0 -> {
+                        ReportConnectionBanner(
+                            isOnline = isOnline,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        )
+                        val error = uiState.errorMessage
+                        if (error != null) {
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        } else {
+                            LaporanPendingTab(
+                                pendingList = myPendingReports,
+                                isOffline = isOnline == false,
+                                onSync = { laporan -> onSyncRequested(laporan.submissionId) }
+                            )
+                        }
+                    }
+                    1 -> LaporanKamuTab(
+                        userLaporanList = userLaporanList,
+                        currentUserId = currentUserId,
+                        onLaporanClick = onLaporanClick
+                    )
+                }
             }
         }
     }

@@ -1,24 +1,69 @@
 package org.umn.wargahub.data
 
 import android.util.Log
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
+import org.umn.wargahub.BuildConfig
 import org.umn.wargahub.configs.REPORTS_TABLE
+import org.umn.wargahub.configs.REPORT_MEDIA_BUCKET
+import org.umn.wargahub.configs.ReportModel
 import org.umn.wargahub.configs.supabase
+import java.io.File
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import org.umn.wargahub.configs.ReportModel
-import io.github.jan.supabase.storage.storage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.umn.wargahub.configs.REPORT_MEDIA_BUCKET
-import java.io.File
-import io.github.jan.supabase.auth.auth
-import org.umn.wargahub.BuildConfig
-import kotlinx.coroutines.CancellationException
+
+object FlexibleStringListSerializer : KSerializer<List<String>> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("FlexibleStringList", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): List<String> {
+        return try {
+            if (decoder is JsonDecoder) {
+                val element = decoder.decodeJsonElement()
+                when {
+                    element is JsonArray -> {
+                        element.mapNotNull { item ->
+                            runCatching { item.jsonPrimitive.content }.getOrNull()
+                        }
+                    }
+                    element is JsonPrimitive && element.isString -> {
+                        val content = element.content
+                        if (content.isNotBlank()) listOf(content) else emptyList()
+                    }
+                    else -> emptyList()
+                }
+            } else {
+                emptyList()
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: List<String>) {
+        encoder.encodeSerializableValue(ListSerializer(String.serializer()), value)
+    }
+}
 
 // Satu baris dari tabel `reports` saat dibaca (termasuk kolom yang diisi server).
 @Serializable
@@ -34,6 +79,8 @@ data class ReportRow(
     @SerialName("tags") val tags: List<String> = emptyList(),
     @SerialName("media_url") val mediaUrl: String? = null,
     @SerialName("media_type") val mediaType: String = "image",
+    @Serializable(with = FlexibleStringListSerializer::class)
+    @SerialName("liked_by") val likedBy: List<String> = emptyList(),
 )
 
 // Kolom laporan yang boleh diubah pemiliknya.
@@ -84,6 +131,8 @@ fun ReportRow.toLaporanItem(
         anonymousReporter
     }
 
+    val uniqueLikers = likedBy.distinct().size
+
     return LaporanItem(
         idLaporan = id.toInt(),
         title = title,
@@ -92,13 +141,14 @@ fun ReportRow.toLaporanItem(
         imgUrl = mediaUrl.orEmpty(),
         description = description,
         isActive = true,
-        likes = 0,
+        likes = uniqueLikers,
         timestamp = formatTimestamp(createdAt),
         reporter = reporter,
         userId = userId,
         latitude = latitude,
         longitude = longitude,
-        createdAt = createdAt
+        createdAt = createdAt,
+        likedBy = likedBy
     )
 }
 
@@ -135,6 +185,37 @@ object LaporanRepository {
         return reports.map { report ->
             val profile = report.userId?.let { profiles[it] }
             report.toLaporanItem(profile)
+        }
+    }
+
+    suspend fun updateLikedBy(id: Int, newLikedBy: List<String>) {
+        try {
+            val payloadValue: Any? = when {
+                newLikedBy.isEmpty() -> null
+                newLikedBy.size == 1 -> newLikedBy.first()
+                else -> newLikedBy
+            }
+            supabase.from(REPORTS_TABLE)
+                .update(mapOf("liked_by" to payloadValue)) {
+                    filter {
+                        eq("id", id)
+                    }
+                }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            try {
+                supabase.from(REPORTS_TABLE)
+                    .update(mapOf("liked_by" to newLikedBy)) {
+                        filter {
+                            eq("id", id)
+                        }
+                    }
+            } catch (e2: CancellationException) {
+                throw e2
+            } catch (e2: Exception) {
+                Log.w("LaporanRepository", "Gagal memperbarui liked_by di Supabase", e2)
+            }
         }
     }
 

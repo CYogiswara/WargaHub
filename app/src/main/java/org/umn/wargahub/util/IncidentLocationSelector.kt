@@ -8,6 +8,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -16,16 +17,15 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.umn.wargahub.data.ReportLocationResolver
 import kotlin.coroutines.resume
-import android.os.SystemClock
 import kotlin.coroutines.resumeWithException
 
 @Composable
@@ -128,6 +128,8 @@ fun IncidentLocationSelector(
         }
     }
 
+    val activeError = errorMessage ?: locationError
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -151,13 +153,9 @@ fun IncidentLocationSelector(
                     contentDescription = null
                 )
             },
-            isError = errorMessage != null || locationError != null,
-            supportingText = {
-                val message = errorMessage ?: locationError
-
-                if (message != null) {
-                    Text(message)
-                }
+            isError = activeError != null,
+            supportingText = activeError?.let { msg ->
+                { Text(msg, color = MaterialTheme.colorScheme.error) }
             },
             shape = MaterialTheme.shapes.medium,
             singleLine = true

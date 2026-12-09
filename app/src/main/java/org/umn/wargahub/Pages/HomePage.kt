@@ -68,6 +68,8 @@ fun HomePage(
     username: String? = null,
     currentThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
     onThemeModeChange: (AppThemeMode) -> Unit = {},
+    likedReportIds: Set<Int> = emptySet(),
+    onLikeClick: ((Int) -> Unit)? = null,
     onNavigate: (String) -> Unit,
     onLaporanClick: (Int) -> Unit
 ) {
@@ -223,7 +225,7 @@ fun HomePage(
                             ReportsMapPreview(
                                 reports = laporanList,
                                 onOpenMap = { onNavigate("reports_map") },
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                         }
@@ -302,7 +304,9 @@ fun HomePage(
                             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                                 LaporanCard(
                                     laporan = laporan,
-                                    onClick = { id -> onLaporanClick(id) }
+                                    onClick = { id -> onLaporanClick(id) },
+                                    isLiked = likedReportIds.contains(laporan.idLaporan),
+                                    onLikeClick = onLikeClick
                                 )
                             }
                         }

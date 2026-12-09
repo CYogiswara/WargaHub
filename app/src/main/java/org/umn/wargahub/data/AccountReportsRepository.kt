@@ -14,6 +14,7 @@ data class AccountReportsSummary(
     val userId: String,
     val totalReports: Long,
     val reportsLastSevenDays: Long,
+    val totalLikes: Long = 0,
     val latestReports: List<LaporanItem>
 )
 
@@ -52,6 +53,13 @@ class AccountReportsRepository(
                 limit(1)
             }
 
+        val allUserReportsResult = client.from(REPORTS_TABLE)
+            .select {
+                filter {
+                    eq("user_id", userId)
+                }
+            }
+
         val totalReports = checkNotNull(latestResult.countOrNull()) {
             "Jumlah seluruh laporan tidak tersedia."
         }
@@ -60,10 +68,15 @@ class AccountReportsRepository(
             "Jumlah laporan tujuh hari terakhir tidak tersedia."
         }
 
+        val totalLikes = allUserReportsResult
+            .decodeList<ReportRow>()
+            .sumOf { it.likedBy.size.toLong() }
+
         return AccountReportsSummary(
             userId = userId,
             totalReports = totalReports,
             reportsLastSevenDays = recentReports,
+            totalLikes = totalLikes,
             latestReports = latestResult
                 .decodeList<ReportRow>()
                 .map { it.toLaporanItem() }

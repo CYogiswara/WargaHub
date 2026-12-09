@@ -65,6 +65,43 @@ class FeedViewModel(
 
     fun findById(id: Int): LaporanItem? = laporanList.find { it.idLaporan == id }
 
+    var likedReportIds by mutableStateOf<Set<Int>>(emptySet())
+        private set
+
+    fun toggleLike(idLaporan: Int, userUuid: String? = null) {
+        val currentList = laporanList.toMutableList()
+        val index = currentList.indexOfFirst { it.idLaporan == idLaporan }
+        if (index != -1) {
+            val item = currentList[index]
+            val activeUuid = userUuid?.takeIf { it.isNotBlank() } ?: "anonymous-device"
+            val currentLikedBy = item.likedBy.toMutableList()
+            val alreadyLiked = currentLikedBy.contains(activeUuid) || likedReportIds.contains(idLaporan) || (userUuid != null && item.likedBy.contains(userUuid))
+
+            val updatedLikedBy = if (alreadyLiked) {
+                currentLikedBy.filterNot { it == activeUuid || (userUuid != null && it == userUuid) }
+            } else {
+                currentLikedBy + activeUuid
+            }
+
+            val newIsLiked = !alreadyLiked
+            likedReportIds = if (newIsLiked) likedReportIds + idLaporan else likedReportIds - idLaporan
+
+            val uniqueCount = updatedLikedBy.distinct().size
+            currentList[index] = item.copy(likedBy = updatedLikedBy, likes = uniqueCount)
+            laporanList = currentList
+
+            viewModelScope.launch {
+                try {
+                    LaporanRepository.updateLikedBy(idLaporan, updatedLikedBy)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Handle exception silently
+                }
+            }
+        }
+    }
+
     // ── Hapus laporan (hanya laporan online milik akun aktif) ─────────
     var deletingId by mutableStateOf<Int?>(null)
         private set
