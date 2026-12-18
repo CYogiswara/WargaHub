@@ -12,7 +12,7 @@ import org.umn.wargahub.data.SyncStatus
 import org.umn.wargahub.data.local.PendingLaporanDao
 import org.umn.wargahub.data.local.WargaHubDatabase
 import android.util.Log
-import org.umn.wargahub.BuildConfig
+import com.russhwolf.settings.BuildConfig
 
 class PendingReportSyncWorker(
     context: Context,
